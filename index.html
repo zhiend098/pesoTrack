@@ -1542,7 +1542,6 @@
                 <div class="flex-between" style="padding-top: 0.5rem; border-top: 1px solid var(--border-color);">
                     <span class="text-muted" style="font-size: 0.76rem;">Reset options:</span>
                     <div class="flex-row">
-                        <button type="button" id="modal-restore-sample-btn" class="btn btn-outline btn-sm">Load Sample Data</button>
                         <button type="button" id="modal-clear-empty-btn" class="btn btn-rose-soft btn-sm">Clear All (₱0)</button>
                     </div>
                 </div>
@@ -1730,52 +1729,6 @@
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2
             });
-        }
-
-        function getSampleStarterData() {
-            const today = getTodayDateString();
-            const ym = today.slice(0, 7);
-            return {
-                beginningBalance: 25000.00,
-                autoSyncBanks: true,
-                privacyMode: false,
-                categories: [...DEFAULT_CATEGORIES],
-                categoryBudgets: {
-                    'Foods & Dining': 10000,
-                    'Travel & Commute': 5000,
-                    'Bills & Utilities': 7000
-                },
-                savingsGoals: [
-                    { id: 'goal_1', name: 'Emergency Fund (6 Mos)', saved: 45000, target: 120000, targetDate: `${Number(ym.slice(0, 4)) + 1}-06-30` },
-                    { id: 'goal_2', name: 'Baguio / North Trip', saved: 8500, target: 18000, targetDate: `${ym.slice(0, 4)}-11-30` }
-                ],
-                recurringItems: [
-                    { id: 'rec_1', title: 'Monthly Salary', flow: 'CREDIT', category: 'Salary', amount: 42000, dueDay: 15 },
-                    { id: 'rec_2', title: 'Fiber Internet & Electric', flow: 'DEBIT', category: 'Bills & Utilities', amount: 4850, dueDay: 20 }
-                ],
-                debitBanks: [
-                    { id: 'db_1', bankName: 'BDO Unibank', label: 'Payroll & Savings', balance: 48500.00 },
-                    { id: 'db_2', bankName: 'BPI', label: 'Emergency Fund', balance: 32000.00 },
-                    { id: 'db_3', bankName: 'GCash', label: 'Daily E-Wallet', balance: 4250.00 }
-                ],
-                creditCards: [
-                    {
-                        id: 'cc_1',
-                        bankName: 'BPI Rewards Card',
-                        creditLimit: 90000.00,
-                        installments: [
-                            { id: 'inst_1', description: 'Smartphone (0% Installment)', monthlyAmount: 2450.00, remainingMonths: 10, totalMonths: 24 },
-                            { id: 'inst_2', description: 'Inverter Aircon', monthlyAmount: 1850.00, remainingMonths: 5, totalMonths: 12 }
-                        ]
-                    }
-                ],
-                transactions: [
-                    { id: 'tx_1', date: `${ym}-01`, flow: 'CREDIT', category: 'Salary', description: 'Monthly Salary Payout', amount: 42000.00, accountLabel: 'BDO Unibank (Payroll & Savings)' },
-                    { id: 'tx_2', date: `${ym}-03`, flow: 'DEBIT', category: 'Bills & Utilities', description: 'Electric & Fiber Bill', amount: 4850.00, accountLabel: 'BDO Unibank (Payroll & Savings)' },
-                    { id: 'tx_3', date: `${ym}-05`, flow: 'DEBIT', category: 'Foods & Dining', description: 'Supermarket Groceries', amount: 3650.00, accountLabel: 'GCash (Daily E-Wallet)' },
-                    { id: 'tx_4', date: today, flow: 'DEBIT', category: 'Travel & Commute', description: 'Commute & Fuel', amount: 1250.00, accountLabel: 'GCash (Daily E-Wallet)' }
-                ]
-            };
         }
 
         function normalizeBudgetData(raw) {
@@ -2846,16 +2799,6 @@
                 }
             };
             reader.readAsText(file);
-        });
-
-        document.getElementById('modal-restore-sample-btn').addEventListener('click', function () {
-            confirmDelete('Load Sample Data?', 'Replace current data with starter sample data?', () => {
-                budgetData = getSampleStarterData();
-                saveBudgetData();
-                closeModal('backup-restore-modal');
-                renderAll();
-                showToast('Sample data loaded!');
-            });
         });
 
         document.getElementById('modal-clear-empty-btn').addEventListener('click', function () {
