@@ -118,7 +118,7 @@
         /* Toast Notifications */
         #toast-container {
             position: fixed;
-            bottom: 5.25rem;
+            bottom: 1.25rem;
             right: 1rem;
             z-index: 90;
             display: flex;
@@ -230,7 +230,7 @@
             font-weight: 600;
             white-space: nowrap;
         }
-        .btn-sm { padding: 0.38rem 0.65rem; font-size: 0.75rem; border-radius: var(--radius-sm); }
+        .btn-sm { padding: 0.42rem 0.7rem; font-size: 0.76rem; border-radius: var(--radius-sm); }
         .btn-lg { padding: 0.75rem 1.1rem; font-size: 0.92rem; width: 100%; }
         .btn-primary { background: var(--emerald); color: #ffffff; box-shadow: var(--shadow-sm); }
         .btn-primary:hover { background: var(--emerald-dark); }
@@ -244,6 +244,7 @@
         .btn-amber:hover { background: #b45309; }
         .btn-amber-soft { background: var(--amber-light); color: #b45309; border: 1px solid var(--amber-border); }
         .btn-rose-soft { background: var(--rose-light); color: var(--rose); border: 1px solid var(--rose-border); }
+        .btn-rose-soft:hover { background: #ffe4e6; }
         .btn-outline { background: #ffffff; color: var(--text-main); border: 1px solid #cbd5e1; }
         .btn-outline:hover { background: #f8fafc; }
         .btn-ghost { background: transparent; color: var(--text-secondary); }
@@ -276,49 +277,68 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            flex-wrap: wrap;
             padding: 0.65rem 0;
-            gap: 0.55rem;
+            gap: 0.5rem;
         }
         .brand-wrap {
             display: flex;
             align-items: center;
-            gap: 0.55rem;
+            gap: 0.6rem;
             flex-shrink: 0;
         }
         .brand-badge {
-            width: 2.2rem;
-            height: 2.2rem;
-            border-radius: 10px;
+            width: 2.35rem;
+            height: 2.35rem;
+            border-radius: 11px;
             background: linear-gradient(135deg, #059669, #0d9488);
             color: #ffffff;
             font-weight: 800;
-            font-size: 1.15rem;
+            font-size: 1.2rem;
             display: flex;
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
+            box-shadow: var(--shadow-sm);
         }
-        .brand-title { font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em; }
+        .brand-text-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.16rem;
+        }
+        .brand-title {
+            font-weight: 800;
+            font-size: 1.05rem;
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+        }
+        .brand-sub-badges {
+            display: flex;
+            align-items: center;
+            gap: 0.28rem;
+            flex-wrap: wrap;
+        }
         .pill-php {
-            font-size: 0.65rem;
+            font-size: 0.62rem;
             font-weight: 700;
-            padding: 0.12rem 0.45rem;
+            padding: 0.08rem 0.4rem;
             border-radius: 999px;
             background: var(--emerald-light);
             color: var(--emerald-dark);
             border: 1px solid var(--emerald-border);
+            line-height: 1.3;
         }
         .offline-dot {
             display: inline-flex;
             align-items: center;
-            gap: 0.25rem;
-            font-size: 0.65rem;
+            gap: 0.2rem;
+            font-size: 0.62rem;
             font-weight: 600;
-            padding: 0.12rem 0.45rem;
+            padding: 0.08rem 0.4rem;
             border-radius: 999px;
             background: #f1f5f9;
             color: #475569;
+            line-height: 1.3;
         }
 
         .nav-desktop {
@@ -364,26 +384,104 @@
             border-color: var(--emerald-border);
         }
 
+        /* Streamlined Header Action Bar (+ New Entry, Settings Gear, Exit) */
         .header-actions {
             display: flex;
             align-items: center;
-            flex-wrap: wrap;
-            gap: 0.35rem;
+            gap: 0.38rem;
+            flex-shrink: 0;
+        }
+
+        .settings-menu-wrap {
+            position: relative;
+            display: inline-flex;
+        }
+        .settings-trigger-btn {
+            width: 2.05rem;
+            height: 2.05rem;
+            padding: 0;
+            border-radius: var(--radius-sm);
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: var(--text-main);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .settings-trigger-btn:hover,
+        .settings-trigger-btn[aria-expanded="true"] {
+            background: var(--bg-muted);
+            border-color: #94a3b8;
+        }
+
+        .settings-popover {
+            position: absolute;
+            top: calc(100% + 0.45rem);
+            right: 0;
+            width: 14.5rem;
+            max-width: calc(100vw - 1.5rem);
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-lg);
+            padding: 0.38rem;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            gap: 0.15rem;
+            animation: fadeIn 0.14s ease-out;
+        }
+        .settings-popover-header {
+            padding: 0.35rem 0.6rem;
+            font-size: 0.66rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            border-bottom: 1px solid #f1f5f9;
+            margin-bottom: 0.15rem;
+        }
+        .settings-menu-item {
             width: 100%;
+            display: flex;
+            align-items: center;
             justify-content: space-between;
+            gap: 0.5rem;
+            padding: 0.55rem 0.65rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-main);
+            text-align: left;
+        }
+        .settings-menu-item:hover {
+            background: var(--bg-muted);
+        }
+        .settings-item-left {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .settings-item-badge {
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 0.1rem 0.4rem;
+            border-radius: 999px;
+            background: var(--bg-muted);
+            color: var(--text-secondary);
+        }
+        .settings-item-badge.active {
+            background: var(--indigo-light);
+            color: var(--indigo);
         }
 
-        @media (min-width: 640px) {
-            .header-actions {
-                width: auto;
-                justify-content: flex-end;
-            }
-        }
-
-        @media (max-width: 639px) {
+        @media (max-width: 400px) {
             .header-actions .btn-sm {
-                padding: 0.36rem 0.52rem;
+                padding: 0.38rem 0.52rem;
                 font-size: 0.72rem;
+            }
+            .brand-title {
+                font-size: 0.98rem;
             }
         }
 
@@ -391,13 +489,13 @@
             .nav-desktop { display: flex; }
             .nav-mobile { display: none; }
             .container { padding: 0 1.5rem; }
-            .header-inner { min-height: 4rem; padding: 0.5rem 0; }
+            .header-inner { min-height: 4.15rem; padding: 0.5rem 0; }
         }
 
         /* Main Layout & Cards */
         .main-content {
             padding-top: 1.25rem;
-            padding-bottom: 6.5rem;
+            padding-bottom: 2.5rem;
             display: flex;
             flex-direction: column;
             gap: 1.35rem;
@@ -654,30 +752,10 @@
             color: var(--sky);
         }
 
-        /* Floating Quick-Add Button */
-        .fab-add {
-            position: fixed;
-            bottom: 1.15rem;
-            right: 1.15rem;
-            z-index: 40;
-            width: 3.25rem;
-            height: 3.25rem;
-            border-radius: 999px;
-            background: var(--emerald);
-            color: #ffffff;
-            font-size: 1.5rem;
-            font-weight: 700;
-            box-shadow: 0 10px 24px rgba(5, 150, 105, 0.38);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .fab-add:hover { background: var(--emerald-dark); }
-
         .app-footer {
             background: #ffffff;
             border-top: 1px solid var(--border-color);
-            padding: 1rem 1rem 4.75rem;
+            padding: 1.1rem 1rem;
             text-align: center;
             font-size: 0.75rem;
             color: var(--text-muted);
@@ -687,7 +765,6 @@
         }
         @media (min-width: 640px) {
             .shortcuts-hint { display: inline; }
-            .app-footer { padding-bottom: 1.25rem; }
         }
         kbd {
             background: var(--bg-muted);
@@ -769,13 +846,15 @@
         <header class="app-header">
             <div class="container">
                 <div class="header-inner">
-                    <!-- Brand -->
+                    <!-- Brand with stacked PHP (₱) and Offline Ready badges below title -->
                     <div class="brand-wrap">
                         <div class="brand-badge">₱</div>
-                        <div class="flex-row" style="gap: 0.35rem;">
+                        <div class="brand-text-stack">
                             <span class="brand-title">PesoTrack</span>
-                            <span class="pill-php">PHP (₱)</span>
-                            <span id="offline-status-badge" class="offline-dot" title="Offline Ready PWA">● Offline</span>
+                            <div class="brand-sub-badges">
+                                <span class="pill-php">PHP (₱)</span>
+                                <span id="offline-status-badge" class="offline-dot" title="Offline Ready PWA">● Offline Ready</span>
+                            </div>
                         </div>
                     </div>
 
@@ -787,15 +866,53 @@
                         <button data-tab="planning" class="nav-tab-btn">Budgets & Goals</button>
                     </nav>
 
-                    <!-- Header Actions (Wraps cleanly on narrow Android screens) -->
+                    <!-- Streamlined Header Actions: + New Entry, Settings Gear Popover, Exit -->
                     <div class="header-actions">
-                        <button id="header-add-tx-btn" class="btn btn-primary btn-sm">+ Entry</button>
-                        <button id="privacy-mode-btn" class="btn btn-outline btn-sm" title="Toggle Privacy Mode (Shortcut: H)">
-                            <span id="privacy-mode-label">👁 Show</span>
-                        </button>
-                        <button id="open-categories-btn" class="btn btn-outline btn-sm" title="Manage Categories">Tags</button>
-                        <button id="open-backup-btn" class="btn btn-outline btn-sm" title="Backup & Restore JSON">Backup</button>
-                        <button id="open-change-pw-btn" class="btn btn-outline btn-sm" title="Change Password">🔑</button>
+                        <button id="header-add-tx-btn" class="btn btn-primary btn-sm">+ New Entry</button>
+
+                        <!-- Settings Popover Menu -->
+                        <div class="settings-menu-wrap" id="settings-menu-wrap">
+                            <button type="button" id="settings-menu-btn" class="settings-trigger-btn" aria-haspopup="true" aria-expanded="false" title="Settings & Tools">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                                </svg>
+                            </button>
+
+                            <div id="settings-popover" class="settings-popover hidden" role="menu">
+                                <div class="settings-popover-header">Settings & Data</div>
+
+                                <button type="button" id="privacy-mode-btn" class="settings-menu-item" role="menuitem">
+                                    <span class="settings-item-left">
+                                        <span>👁</span>
+                                        <span>Balances</span>
+                                    </span>
+                                    <span id="privacy-mode-label" class="settings-item-badge">Visible</span>
+                                </button>
+
+                                <button type="button" id="open-categories-btn" class="settings-menu-item" role="menuitem">
+                                    <span class="settings-item-left">
+                                        <span>🏷️</span>
+                                        <span>Tags / Categories</span>
+                                    </span>
+                                </button>
+
+                                <button type="button" id="open-backup-btn" class="settings-menu-item" role="menuitem">
+                                    <span class="settings-item-left">
+                                        <span>💾</span>
+                                        <span>Backup & Restore</span>
+                                    </span>
+                                </button>
+
+                                <button type="button" id="open-change-pw-btn" class="settings-menu-item" role="menuitem">
+                                    <span class="settings-item-left">
+                                        <span>🔑</span>
+                                        <span>Change Password</span>
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+
                         <button id="logout-btn" class="btn btn-rose-soft btn-sm" title="Logout">Exit</button>
                     </div>
                 </div>
@@ -1110,9 +1227,6 @@
                 </div>
             </section>
         </main>
-
-        <!-- Floating Quick-Add Button -->
-        <button id="floating-quick-add-btn" onclick="openTransactionModal()" class="fab-add" title="Quick Add Transaction (Shortcut: N)">+</button>
 
         <footer class="app-footer">
             PesoTrack Offline Personal Budget System (₱)<span class="shortcuts-hint"> • Shortcuts: <kbd>N</kbd> New Entry • <kbd>H</kbd> Privacy Mode • <kbd>Esc</kbd> Close Modal</span>
@@ -1728,6 +1842,28 @@
         function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
         function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
+        // Settings Dropdown Popover Logic
+        function toggleSettingsMenu(forceState = null) {
+            const popover = document.getElementById('settings-popover');
+            const btn = document.getElementById('settings-menu-btn');
+            const isHidden = popover.classList.contains('hidden');
+            const nextOpen = forceState !== null ? forceState : isHidden;
+            popover.classList.toggle('hidden', !nextOpen);
+            btn.setAttribute('aria-expanded', String(nextOpen));
+        }
+
+        document.getElementById('settings-menu-btn').addEventListener('click', function (e) {
+            e.stopPropagation();
+            toggleSettingsMenu();
+        });
+
+        document.addEventListener('click', function (e) {
+            const wrap = document.getElementById('settings-menu-wrap');
+            if (wrap && !wrap.contains(e.target)) {
+                toggleSettingsMenu(false);
+            }
+        });
+
         function confirmDelete(title, message, onConfirm) {
             document.getElementById('confirm-modal-title').textContent = title;
             document.getElementById('confirm-modal-message').textContent = message;
@@ -1790,6 +1926,7 @@
         });
 
         document.getElementById('logout-btn').addEventListener('click', function () {
+            toggleSettingsMenu(false);
             sessionStorage.removeItem(STORAGE_KEYS.SESSION);
             document.getElementById('login-password').value = '';
             checkAuthSession();
@@ -1797,6 +1934,7 @@
         });
 
         document.getElementById('open-change-pw-btn').addEventListener('click', function () {
+            toggleSettingsMenu(false);
             document.getElementById('change-password-form').reset();
             document.getElementById('pw-change-error').classList.add('hidden');
             openModal('change-password-modal');
@@ -1854,10 +1992,15 @@
         }
 
         function updatePrivacyButtonUI() {
-            document.getElementById('privacy-mode-label').textContent = budgetData.privacyMode ? '🙈 Hide' : '👁 Show';
+            const badge = document.getElementById('privacy-mode-label');
+            badge.textContent = budgetData.privacyMode ? 'Hidden' : 'Visible';
+            badge.classList.toggle('active', Boolean(budgetData.privacyMode));
         }
 
-        document.getElementById('privacy-mode-btn').addEventListener('click', togglePrivacyMode);
+        document.getElementById('privacy-mode-btn').addEventListener('click', function () {
+            toggleSettingsMenu(false);
+            togglePrivacyMode();
+        });
 
         document.getElementById('autosync-toggle').addEventListener('change', function () {
             budgetData.autoSyncBanks = this.checked;
@@ -1868,6 +2011,7 @@
         document.addEventListener('keydown', function (e) {
             if (sessionStorage.getItem(STORAGE_KEYS.SESSION) !== 'true') return;
             if (e.key === 'Escape') {
+                toggleSettingsMenu(false);
                 ['beginning-balance-modal', 'transaction-modal', 'debit-bank-modal', 'credit-card-modal',
                  'pay-installment-modal', 'change-password-modal', 'categories-modal', 'backup-restore-modal',
                  'goal-modal', 'adjust-goal-modal', 'recurring-modal', 'confirm-modal'].forEach(closeModal);
@@ -2366,6 +2510,7 @@
         let editingCategoryIndex = null;
 
         function openCategoriesModal() {
+            toggleSettingsMenu(false);
             editingCategoryIndex = null;
             document.getElementById('new-category-name').value = '';
             renderCategoriesManagerList();
@@ -2642,6 +2787,7 @@
 
         // Backup & Restore
         document.getElementById('open-backup-btn').addEventListener('click', function () {
+            toggleSettingsMenu(false);
             document.getElementById('import-backup-file').value = '';
             openModal('backup-restore-modal');
         });
