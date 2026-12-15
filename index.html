@@ -205,18 +205,6 @@
             font-size: 0.82rem;
             font-weight: 500;
         }
-        .login-hint-box {
-            margin-top: 0.35rem;
-            padding: 0.75rem;
-            border-radius: var(--radius-md);
-            background: #f8fafc;
-            border: 1px solid var(--border-color);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.5rem;
-            font-size: 0.78rem;
-        }
 
         /* Buttons */
         .btn {
@@ -825,16 +813,12 @@
                     </div>
                 </div>
 
-                <button type="submit" class="btn btn-primary btn-lg">Sign In to Dashboard →</button>
+                <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.82rem; color: var(--text-secondary); cursor: pointer;">
+                    <input type="checkbox" id="remember-me" checked style="width: auto;">
+                    <span>Keep me signed in on this device until I click Exit</span>
+                </label>
 
-                <div class="login-hint-box">
-                    <div>
-                        <strong style="display: block; color: var(--text-main);">Default Credentials:</strong>
-                        <code style="color: var(--emerald-dark); font-weight: 700;">admin</code> /
-                        <code id="hint-password-display" style="color: var(--emerald-dark); font-weight: 700;">admin123</code>
-                    </div>
-                    <button type="button" id="autofill-login-btn" class="btn btn-outline btn-sm">Auto-fill</button>
-                </div>
+                <button type="submit" class="btn btn-primary btn-lg">Sign In to Dashboard →</button>
             </form>
         </div>
     </div>
@@ -1084,7 +1068,7 @@
                 </div>
 
                 <!-- Search & Filters -->
-                <div class="card grid-filters">
+                <div class="card grid-filters" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));">
                     <input type="text" id="filter-search" placeholder="Search description, category, bank...">
                     <select id="filter-flow">
                         <option value="ALL">All Types</option>
@@ -1094,6 +1078,9 @@
                     </select>
                     <select id="filter-category">
                         <option value="ALL">All Categories</option>
+                    </select>
+                    <select id="filter-account">
+                        <option value="ALL">All Banks / Accounts</option>
                     </select>
                     <div style="display: flex; gap: 0.4rem;">
                         <input type="month" id="filter-month">
@@ -1669,7 +1656,7 @@
     <script>
         const STORAGE_KEYS = {
             AUTH: 'pesotrack_auth_v1',
-            SESSION: 'pesotrack_session_v1',
+            SESSION: 'pesotrack_logged_in',
             DATA: 'pesotrack_data_v1'
         };
 
@@ -1731,6 +1718,52 @@
             });
         }
 
+        function getSampleStarterData() {
+            const today = getTodayDateString();
+            const ym = today.slice(0, 7);
+            return {
+                beginningBalance: 25000.00,
+                autoSyncBanks: true,
+                privacyMode: false,
+                categories: [...DEFAULT_CATEGORIES],
+                categoryBudgets: {
+                    'Foods & Dining': 10000,
+                    'Travel & Commute': 5000,
+                    'Bills & Utilities': 7000
+                },
+                savingsGoals: [
+                    { id: 'goal_1', name: 'Emergency Fund (6 Mos)', saved: 45000, target: 120000, targetDate: `${Number(ym.slice(0, 4)) + 1}-06-30` },
+                    { id: 'goal_2', name: 'Baguio / North Trip', saved: 8500, target: 18000, targetDate: `${ym.slice(0, 4)}-11-30` }
+                ],
+                recurringItems: [
+                    { id: 'rec_1', title: 'Monthly Salary', flow: 'CREDIT', category: 'Salary', amount: 42000, dueDay: 15 },
+                    { id: 'rec_2', title: 'Fiber Internet & Electric', flow: 'DEBIT', category: 'Bills & Utilities', amount: 4850, dueDay: 20 }
+                ],
+                debitBanks: [
+                    { id: 'db_1', bankName: 'BDO Unibank', label: 'Payroll & Savings', balance: 48500.00 },
+                    { id: 'db_2', bankName: 'BPI', label: 'Emergency Fund', balance: 32000.00 },
+                    { id: 'db_3', bankName: 'GCash', label: 'Daily E-Wallet', balance: 4250.00 }
+                ],
+                creditCards: [
+                    {
+                        id: 'cc_1',
+                        bankName: 'BPI Rewards Card',
+                        creditLimit: 90000.00,
+                        installments: [
+                            { id: 'inst_1', description: 'Smartphone (0% Installment)', monthlyAmount: 2450.00, remainingMonths: 10, totalMonths: 24 },
+                            { id: 'inst_2', description: 'Inverter Aircon', monthlyAmount: 1850.00, remainingMonths: 5, totalMonths: 12 }
+                        ]
+                    }
+                ],
+                transactions: [
+                    { id: 'tx_1', date: `${ym}-01`, flow: 'CREDIT', category: 'Salary', description: 'Monthly Salary Payout', amount: 42000.00, accountLabel: 'BDO Unibank (Payroll & Savings)' },
+                    { id: 'tx_2', date: `${ym}-03`, flow: 'DEBIT', category: 'Bills & Utilities', description: 'Electric & Fiber Bill', amount: 4850.00, accountLabel: 'BDO Unibank (Payroll & Savings)' },
+                    { id: 'tx_3', date: `${ym}-05`, flow: 'DEBIT', category: 'Foods & Dining', description: 'Supermarket Groceries', amount: 3650.00, accountLabel: 'GCash (Daily E-Wallet)' },
+                    { id: 'tx_4', date: today, flow: 'DEBIT', category: 'Travel & Commute', description: 'Commute & Fuel', amount: 1250.00, accountLabel: 'GCash (Daily E-Wallet)' }
+                ]
+            };
+        }
+
         function normalizeBudgetData(raw) {
             return {
                 beginningBalance: Number(raw.beginningBalance) || 0,
@@ -1755,11 +1788,11 @@
                 const savedData = localStorage.getItem(STORAGE_KEYS.DATA);
                 if (savedData) budgetData = normalizeBudgetData(JSON.parse(savedData));
                 else {
-                    budgetData = getSampleStarterData();
+                    budgetData = normalizeBudgetData({});
                     saveBudgetData();
                 }
             } catch (err) {
-                budgetData = getSampleStarterData();
+                budgetData = normalizeBudgetData({});
             }
         }
 
@@ -1833,9 +1866,13 @@
         }
 
         // Auth
+        function isUserLoggedIn() {
+            return localStorage.getItem(STORAGE_KEYS.SESSION) === 'true' ||
+                   sessionStorage.getItem(STORAGE_KEYS.SESSION) === 'true';
+        }
+
         function checkAuthSession() {
-            const isLoggedIn = sessionStorage.getItem(STORAGE_KEYS.SESSION) === 'true';
-            document.getElementById('hint-password-display').textContent = authState.password;
+            const isLoggedIn = isUserLoggedIn();
             if (isLoggedIn) {
                 document.getElementById('login-screen').classList.add('hidden');
                 document.getElementById('app-shell').classList.remove('hidden');
@@ -1854,22 +1891,23 @@
             e.preventDefault();
             const u = document.getElementById('login-username').value.trim();
             const p = document.getElementById('login-password').value;
+            const remember = document.getElementById('remember-me').checked;
             const errEl = document.getElementById('login-error');
             if (u === authState.username && p === authState.password) {
                 errEl.classList.add('hidden');
-                sessionStorage.setItem(STORAGE_KEYS.SESSION, 'true');
+                if (remember) {
+                    localStorage.setItem(STORAGE_KEYS.SESSION, 'true');
+                    sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+                } else {
+                    sessionStorage.setItem(STORAGE_KEYS.SESSION, 'true');
+                    localStorage.removeItem(STORAGE_KEYS.SESSION);
+                }
                 showToast(`Welcome, ${u}!`);
                 checkAuthSession();
             } else {
                 document.getElementById('login-error-text').textContent = 'Invalid username or password.';
                 errEl.classList.remove('hidden');
             }
-        });
-
-        document.getElementById('autofill-login-btn').addEventListener('click', function () {
-            document.getElementById('login-username').value = authState.username;
-            document.getElementById('login-password').value = authState.password;
-            document.getElementById('login-error').classList.add('hidden');
         });
 
         document.getElementById('toggle-login-pw').addEventListener('click', function () {
@@ -1880,7 +1918,9 @@
 
         document.getElementById('logout-btn').addEventListener('click', function () {
             toggleSettingsMenu(false);
+            localStorage.removeItem(STORAGE_KEYS.SESSION);
             sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+            document.getElementById('login-username').value = '';
             document.getElementById('login-password').value = '';
             checkAuthSession();
             showToast('Signed out.', 'info');
@@ -1917,7 +1957,6 @@
             }
             authState.password = next;
             saveAuthState();
-            document.getElementById('hint-password-display').textContent = next;
             closeModal('change-password-modal');
             showToast('Password updated!');
         });
@@ -1962,7 +2001,7 @@
         });
 
         document.addEventListener('keydown', function (e) {
-            if (sessionStorage.getItem(STORAGE_KEYS.SESSION) !== 'true') return;
+            if (!isUserLoggedIn()) return;
             if (e.key === 'Escape') {
                 toggleSettingsMenu(false);
                 ['beginning-balance-modal', 'transaction-modal', 'debit-bank-modal', 'credit-card-modal',
@@ -2446,8 +2485,7 @@
                 showToast('Transaction deleted.', 'info');
             });
         }
-
-        ['filter-search', 'filter-flow', 'filter-category', 'filter-month'].forEach(elId => {
+        ['filter-search', 'filter-flow', 'filter-category', 'filter-account', 'filter-month'].forEach(elId => {
             document.getElementById(elId).addEventListener('input', renderTransactionsTable);
         });
 
@@ -2455,6 +2493,7 @@
             document.getElementById('filter-search').value = '';
             document.getElementById('filter-flow').value = 'ALL';
             document.getElementById('filter-category').value = 'ALL';
+            document.getElementById('filter-account').value = 'ALL';
             document.getElementById('filter-month').value = '';
             renderTransactionsTable();
         });
@@ -2786,7 +2825,6 @@
                             authState.username = parsed.auth.username || authState.username;
                             authState.password = parsed.auth.password;
                             saveAuthState();
-                            document.getElementById('hint-password-display').textContent = authState.password;
                         }
                         saveBudgetData();
                         fileInput.value = '';
@@ -2960,6 +2998,21 @@
                 sel.appendChild(opt);
             });
             if ([...all].includes(cur)) sel.value = cur;
+
+            const accSel = document.getElementById('filter-account');
+            const curAcc = accSel.value;
+            const allAccs = new Set(['Cash / General Wallet']);
+            budgetData.debitBanks.forEach(b => allAccs.add(`${b.bankName} (${b.label})`));
+            budgetData.creditCards.forEach(c => allAccs.add(`${c.bankName} (Credit Card)`));
+            budgetData.transactions.forEach(t => { if (t.accountLabel) allAccs.add(t.accountLabel); });
+            accSel.innerHTML = '<option value="ALL">All Banks / Accounts</option>';
+            allAccs.forEach(a => {
+                const opt = document.createElement('option');
+                opt.value = a;
+                opt.textContent = a;
+                accSel.appendChild(opt);
+            });
+            if ([...allAccs].includes(curAcc)) accSel.value = curAcc;
         }
 
         function renderTransactionsTable() {
@@ -2967,12 +3020,14 @@
             const search = document.getElementById('filter-search').value.toLowerCase().trim();
             const flowFilter = document.getElementById('filter-flow').value;
             const catFilter = document.getElementById('filter-category').value;
+            const accFilter = document.getElementById('filter-account').value;
             const monthFilter = document.getElementById('filter-month').value;
 
             const filtered = budgetData.transactions
                 .filter(tx => {
                     if (flowFilter !== 'ALL' && tx.flow !== flowFilter) return false;
                     if (catFilter !== 'ALL' && tx.category !== catFilter) return false;
+                    if (accFilter !== 'ALL' && (tx.accountLabel || 'Cash / General Wallet') !== accFilter) return false;
                     if (monthFilter && !tx.date.startsWith(monthFilter)) return false;
                     if (search) {
                         const hay = `${tx.description || ''} ${tx.category || ''} ${tx.accountLabel || ''}`.toLowerCase();
