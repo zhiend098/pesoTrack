@@ -55,6 +55,11 @@
             padding: 0;
         }
 
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
         body {
             font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             background-color: var(--bg-body);
@@ -113,14 +118,14 @@
         /* Toast Notifications */
         #toast-container {
             position: fixed;
-            bottom: 5rem;
-            right: 1.25rem;
+            bottom: 5.25rem;
+            right: 1rem;
             z-index: 90;
             display: flex;
             flex-direction: column;
             gap: 0.5rem;
             max-width: 22rem;
-            width: calc(100% - 2.5rem);
+            width: calc(100% - 2rem);
             pointer-events: none;
         }
         .toast-item {
@@ -218,14 +223,14 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 0.4rem;
+            gap: 0.35rem;
             padding: 0.55rem 0.95rem;
             border-radius: var(--radius-md);
             font-size: 0.84rem;
             font-weight: 600;
             white-space: nowrap;
         }
-        .btn-sm { padding: 0.38rem 0.68rem; font-size: 0.76rem; border-radius: var(--radius-sm); }
+        .btn-sm { padding: 0.38rem 0.65rem; font-size: 0.75rem; border-radius: var(--radius-sm); }
         .btn-lg { padding: 0.75rem 1.1rem; font-size: 0.92rem; width: 100%; }
         .btn-primary { background: var(--emerald); color: #ffffff; box-shadow: var(--shadow-sm); }
         .btn-primary:hover { background: var(--emerald-dark); }
@@ -244,7 +249,7 @@
         .btn-ghost { background: transparent; color: var(--text-secondary); }
         .btn-ghost:hover { background: var(--bg-muted); color: var(--text-main); }
         .icon-btn {
-            padding: 0.45rem;
+            padding: 0.42rem;
             border-radius: var(--radius-sm);
             color: var(--text-muted);
             display: inline-flex;
@@ -265,38 +270,40 @@
         .container {
             max-width: 80rem;
             margin: 0 auto;
-            padding: 0 1rem;
+            padding: 0 0.85rem;
         }
         .header-inner {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            min-height: 4rem;
-            gap: 0.5rem;
+            flex-wrap: wrap;
+            padding: 0.65rem 0;
+            gap: 0.55rem;
         }
         .brand-wrap {
             display: flex;
             align-items: center;
-            gap: 0.65rem;
+            gap: 0.55rem;
             flex-shrink: 0;
         }
         .brand-badge {
-            width: 2.4rem;
-            height: 2.4rem;
-            border-radius: 11px;
+            width: 2.2rem;
+            height: 2.2rem;
+            border-radius: 10px;
             background: linear-gradient(135deg, #059669, #0d9488);
             color: #ffffff;
             font-weight: 800;
-            font-size: 1.2rem;
+            font-size: 1.15rem;
             display: flex;
             align-items: center;
             justify-content: center;
+            flex-shrink: 0;
         }
-        .brand-title { font-weight: 800; font-size: 1.1rem; letter-spacing: -0.02em; }
+        .brand-title { font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em; }
         .pill-php {
-            font-size: 0.68rem;
+            font-size: 0.65rem;
             font-weight: 700;
-            padding: 0.15rem 0.5rem;
+            padding: 0.12rem 0.45rem;
             border-radius: 999px;
             background: var(--emerald-light);
             color: var(--emerald-dark);
@@ -305,10 +312,10 @@
         .offline-dot {
             display: inline-flex;
             align-items: center;
-            gap: 0.3rem;
-            font-size: 0.68rem;
+            gap: 0.25rem;
+            font-size: 0.65rem;
             font-weight: 600;
-            padding: 0.15rem 0.5rem;
+            padding: 0.12rem 0.45rem;
             border-radius: 999px;
             background: #f1f5f9;
             color: #475569;
@@ -324,20 +331,22 @@
             gap: 0.2rem;
         }
         .nav-mobile {
-            display: flex;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
             gap: 0.3rem;
             padding-bottom: 0.6rem;
-            overflow-x: auto;
+            width: 100%;
         }
         .nav-tab-btn {
-            padding: 0.42rem 0.78rem;
+            padding: 0.42rem 0.65rem;
             border-radius: var(--radius-sm);
-            font-size: 0.8rem;
+            font-size: 0.78rem;
             font-weight: 600;
             color: var(--text-secondary);
             white-space: nowrap;
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 0.35rem;
         }
         .nav-tab-btn.active {
@@ -346,9 +355,8 @@
             box-shadow: var(--shadow-sm);
         }
         .nav-mobile .nav-tab-btn {
-            flex: 1;
-            justify-content: center;
             border: 1px solid transparent;
+            padding: 0.45rem 0.35rem;
         }
         .nav-mobile .nav-tab-btn.active {
             background: var(--emerald-light);
@@ -359,35 +367,53 @@
         .header-actions {
             display: flex;
             align-items: center;
+            flex-wrap: wrap;
             gap: 0.35rem;
+            width: 100%;
+            justify-content: space-between;
+        }
+
+        @media (min-width: 640px) {
+            .header-actions {
+                width: auto;
+                justify-content: flex-end;
+            }
+        }
+
+        @media (max-width: 639px) {
+            .header-actions .btn-sm {
+                padding: 0.36rem 0.52rem;
+                font-size: 0.72rem;
+            }
         }
 
         @media (min-width: 768px) {
             .nav-desktop { display: flex; }
             .nav-mobile { display: none; }
             .container { padding: 0 1.5rem; }
+            .header-inner { min-height: 4rem; padding: 0.5rem 0; }
         }
 
         /* Main Layout & Cards */
         .main-content {
-            padding-top: 1.5rem;
-            padding-bottom: 5rem;
+            padding-top: 1.25rem;
+            padding-bottom: 6.5rem;
             display: flex;
             flex-direction: column;
-            gap: 1.5rem;
+            gap: 1.35rem;
         }
         .card {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
             border-radius: var(--radius-lg);
-            padding: 1.25rem;
+            padding: 1.15rem;
             box-shadow: var(--shadow-sm);
         }
         .card-dark {
             background: linear-gradient(135deg, #0f172a, #1e293b);
             color: #ffffff;
             border-radius: var(--radius-lg);
-            padding: 1.25rem;
+            padding: 1.15rem;
             box-shadow: var(--shadow-md);
         }
 
@@ -395,17 +421,17 @@
         .grid-kpi {
             display: grid;
             grid-template-columns: 1fr;
-            gap: 1rem;
+            gap: 0.9rem;
         }
         .grid-2 {
             display: grid;
             grid-template-columns: 1fr;
-            gap: 1.25rem;
+            gap: 1.15rem;
         }
         .grid-3 {
             display: grid;
             grid-template-columns: 1fr;
-            gap: 1rem;
+            gap: 0.9rem;
         }
         .grid-filters {
             display: grid;
@@ -429,38 +455,40 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 0.75rem;
+            gap: 0.65rem;
             flex-wrap: wrap;
         }
         .flex-row {
             display: flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 0.45rem;
             flex-wrap: wrap;
         }
 
         /* KPI Styling */
         .kpi-label {
-            font-size: 0.72rem;
+            font-size: 0.7rem;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.05em;
             color: var(--text-muted);
         }
         .kpi-value {
-            font-size: 1.5rem;
+            font-size: 1.45rem;
             font-weight: 800;
-            margin-top: 0.35rem;
+            margin-top: 0.3rem;
             letter-spacing: -0.02em;
+            word-break: break-word;
         }
         .kpi-footer {
-            margin-top: 0.75rem;
-            padding-top: 0.65rem;
+            margin-top: 0.7rem;
+            padding-top: 0.6rem;
             border-top: 1px solid #f1f5f9;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            font-size: 0.76rem;
+            gap: 0.5rem;
+            font-size: 0.75rem;
             color: var(--text-muted);
         }
 
@@ -478,7 +506,7 @@
             transition: width 0.25s ease;
         }
 
-        /* Tables */
+        /* Tables (Desktop) */
         .table-wrap {
             width: 100%;
             overflow-x: auto;
@@ -507,14 +535,32 @@
         }
         tr:hover td { background: #f8fafc; }
 
+        /* Mobile Ledger Card List (< 640px) so Amount & Actions never clip horizontally */
+        .desktop-ledger-table { display: none; }
+        .mobile-ledger-list { display: flex; flex-direction: column; }
+
+        @media (min-width: 640px) {
+            .desktop-ledger-table { display: block; }
+            .mobile-ledger-list { display: none; }
+        }
+
+        .mobile-tx-item {
+            padding: 0.9rem 1rem;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+        .mobile-tx-item:last-child { border-bottom: none; }
+
         /* Badges */
         .badge {
             display: inline-flex;
             align-items: center;
             gap: 0.25rem;
-            padding: 0.2rem 0.55rem;
+            padding: 0.18rem 0.5rem;
             border-radius: 999px;
-            font-size: 0.72rem;
+            font-size: 0.7rem;
             font-weight: 700;
             white-space: nowrap;
         }
@@ -541,7 +587,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 1rem;
+            padding: 0.85rem;
             overflow-y: auto;
         }
         .modal-box {
@@ -556,21 +602,21 @@
         }
         .modal-box.modal-lg { max-width: 40rem; }
         .modal-header {
-            padding: 1rem 1.35rem;
+            padding: 0.95rem 1.2rem;
             border-bottom: 1px solid var(--border-color);
             display: flex;
             align-items: center;
             justify-content: space-between;
         }
-        .modal-title { font-weight: 700; font-size: 1rem; }
+        .modal-title { font-weight: 700; font-size: 0.98rem; }
         .modal-body {
-            padding: 1.35rem;
+            padding: 1.2rem;
             display: flex;
             flex-direction: column;
-            gap: 1rem;
+            gap: 0.95rem;
         }
         .modal-footer {
-            padding-top: 0.75rem;
+            padding-top: 0.7rem;
             border-top: 1px solid #f1f5f9;
             display: flex;
             justify-content: flex-end;
@@ -581,11 +627,11 @@
         .flow-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 0.5rem;
+            gap: 0.45rem;
         }
         .flow-option input { display: none; }
         .flow-card {
-            padding: 0.6rem 0.4rem;
+            padding: 0.55rem 0.35rem;
             border: 2px solid var(--border-color);
             border-radius: var(--radius-md);
             text-align: center;
@@ -611,11 +657,11 @@
         /* Floating Quick-Add Button */
         .fab-add {
             position: fixed;
-            bottom: 1.25rem;
-            right: 1.25rem;
+            bottom: 1.15rem;
+            right: 1.15rem;
             z-index: 40;
-            width: 3.35rem;
-            height: 3.35rem;
+            width: 3.25rem;
+            height: 3.25rem;
             border-radius: 999px;
             background: var(--emerald);
             color: #ffffff;
@@ -631,10 +677,17 @@
         .app-footer {
             background: #ffffff;
             border-top: 1px solid var(--border-color);
-            padding: 1rem;
+            padding: 1rem 1rem 4.75rem;
             text-align: center;
             font-size: 0.75rem;
             color: var(--text-muted);
+        }
+        .shortcuts-hint {
+            display: none;
+        }
+        @media (min-width: 640px) {
+            .shortcuts-hint { display: inline; }
+            .app-footer { padding-bottom: 1.25rem; }
         }
         kbd {
             background: var(--bg-muted);
@@ -646,7 +699,7 @@
         }
 
         .sub-box {
-            padding: 0.85rem;
+            padding: 0.8rem;
             border-radius: var(--radius-md);
             background: #f8fafc;
             border: 1px solid var(--border-color);
@@ -654,7 +707,7 @@
         .cc-card-header {
             background: linear-gradient(135deg, #1e293b, #0f172a);
             color: #ffffff;
-            padding: 1rem 1.2rem;
+            padding: 0.95rem 1.1rem;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -719,12 +772,10 @@
                     <!-- Brand -->
                     <div class="brand-wrap">
                         <div class="brand-badge">₱</div>
-                        <div>
-                            <div class="flex-row" style="gap: 0.4rem;">
-                                <span class="brand-title">PesoTrack</span>
-                                <span class="pill-php">PHP (₱)</span>
-                                <span id="offline-status-badge" class="offline-dot" title="Offline Ready PWA">● Offline Ready</span>
-                            </div>
+                        <div class="flex-row" style="gap: 0.35rem;">
+                            <span class="brand-title">PesoTrack</span>
+                            <span class="pill-php">PHP (₱)</span>
+                            <span id="offline-status-badge" class="offline-dot" title="Offline Ready PWA">● Offline</span>
                         </div>
                     </div>
 
@@ -736,11 +787,11 @@
                         <button data-tab="planning" class="nav-tab-btn">Budgets & Goals</button>
                     </nav>
 
-                    <!-- Header Actions -->
+                    <!-- Header Actions (Wraps cleanly on narrow Android screens) -->
                     <div class="header-actions">
-                        <button id="header-add-tx-btn" class="btn btn-primary btn-sm">+ New Entry</button>
+                        <button id="header-add-tx-btn" class="btn btn-primary btn-sm">+ Entry</button>
                         <button id="privacy-mode-btn" class="btn btn-outline btn-sm" title="Toggle Privacy Mode (Shortcut: H)">
-                            <span id="privacy-mode-label">👁 Visible</span>
+                            <span id="privacy-mode-label">👁 Show</span>
                         </button>
                         <button id="open-categories-btn" class="btn btn-outline btn-sm" title="Manage Categories">Tags</button>
                         <button id="open-backup-btn" class="btn btn-outline btn-sm" title="Backup & Restore JSON">Backup</button>
@@ -763,25 +814,25 @@
             <!-- =============================================================
                  TAB 1: OVERVIEW
             ============================================================== -->
-            <section id="tab-overview" class="fade-in" style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <section id="tab-overview" class="fade-in" style="display: flex; flex-direction: column; gap: 1.35rem;">
                 <div class="card flex-between">
                     <div>
-                        <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--emerald);">
+                        <div style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--emerald);">
                             Financial Position Summary
                         </div>
-                        <h2 style="font-size: 1.35rem; font-weight: 800; margin-top: 0.15rem;">
+                        <h2 style="font-size: 1.3rem; font-weight: 800; margin-top: 0.15rem;">
                             Welcome back, <span id="display-username" class="text-emerald">admin</span>
                         </h2>
-                        <p class="text-muted" style="font-size: 0.84rem;">Beginning balance, debit bank accounts, credit card installments, and ₱ cash flow.</p>
+                        <p class="text-muted" style="font-size: 0.82rem;">Beginning balance, debit bank accounts, credit card installments, and ₱ cash flow.</p>
                     </div>
 
                     <div class="flex-row">
-                        <label class="sub-box flex-row" style="padding: 0.45rem 0.75rem; cursor: pointer; font-size: 0.8rem; font-weight: 600;"
+                        <label class="sub-box flex-row" style="padding: 0.42rem 0.7rem; cursor: pointer; font-size: 0.78rem; font-weight: 600;"
                             title="Automatically adjust linked debit bank balances when adding, editing, or deleting transactions">
                             <input type="checkbox" id="autosync-toggle" style="width: auto;">
                             <span>Auto-Sync Banks</span>
                         </label>
-                        <button id="edit-beginning-bal-btn" class="btn btn-indigo-soft">✎ Beginning Balance</button>
+                        <button id="edit-beginning-bal-btn" class="btn btn-indigo-soft btn-sm">✎ Beginning Balance</button>
                     </div>
                 </div>
 
@@ -847,8 +898,8 @@
                     <div class="card" style="display: flex; flex-direction: column;">
                         <div class="flex-between" style="margin-bottom: 1rem;">
                             <div>
-                                <h3 style="font-weight: 700; font-size: 1rem;">Expense Breakdown (Loss)</h3>
-                                <p class="text-muted" style="font-size: 0.78rem;">Debit spending by category</p>
+                                <h3 style="font-weight: 700; font-size: 0.98rem;">Expense Breakdown (Loss)</h3>
+                                <p class="text-muted" style="font-size: 0.76rem;">Debit spending by category</p>
                             </div>
                             <span class="badge badge-neutral">PHP (₱)</span>
                         </div>
@@ -858,8 +909,8 @@
                     <div class="card" style="display: flex; flex-direction: column;">
                         <div class="flex-between" style="margin-bottom: 1rem;">
                             <div>
-                                <h3 style="font-weight: 700; font-size: 1rem;">Recent Transactions</h3>
-                                <p class="text-muted" style="font-size: 0.78rem;">Latest Debit, Credit & Transfer entries</p>
+                                <h3 style="font-weight: 700; font-size: 0.98rem;">Recent Transactions</h3>
+                                <p class="text-muted" style="font-size: 0.76rem;">Latest Debit, Credit & Transfer entries</p>
                             </div>
                             <button onclick="switchTab('transactions')" class="btn btn-sm" style="background: var(--emerald-light); color: var(--emerald-dark);">
                                 Full Ledger →
@@ -884,7 +935,7 @@
                 <div class="grid-2">
                     <div class="card">
                         <div class="flex-between" style="margin-bottom: 0.85rem;">
-                            <h3 style="font-weight: 700; font-size: 0.98rem;">Debit Banks & E-Wallets</h3>
+                            <h3 style="font-weight: 700; font-size: 0.96rem;">Debit Banks & E-Wallets</h3>
                             <button onclick="openDebitModal()" class="text-sky" style="font-size: 0.78rem; font-weight: 700;">+ Add Bank</button>
                         </div>
                         <div id="overview-debit-list" style="display: flex; flex-direction: column; gap: 0.6rem;"></div>
@@ -892,7 +943,7 @@
 
                     <div class="card">
                         <div class="flex-between" style="margin-bottom: 0.85rem;">
-                            <h3 style="font-weight: 700; font-size: 0.98rem;">Credit Card Installments</h3>
+                            <h3 style="font-weight: 700; font-size: 0.96rem;">Credit Card Installments</h3>
                             <button onclick="openCreditCardModal()" class="text-amber" style="font-size: 0.78rem; font-weight: 700;">+ Add Card</button>
                         </div>
                         <div id="overview-credit-list" style="display: flex; flex-direction: column; gap: 0.6rem;"></div>
@@ -903,15 +954,15 @@
             <!-- =============================================================
                  TAB 2: TRANSACTION LEDGER
             ============================================================== -->
-            <section id="tab-transactions" class="hidden fade-in" style="display: flex; flex-direction: column; gap: 1.25rem;">
+            <section id="tab-transactions" class="hidden fade-in" style="display: flex; flex-direction: column; gap: 1.15rem;">
                 <div class="flex-between">
                     <div>
-                        <h2 style="font-size: 1.35rem; font-weight: 800;">Transaction Ledger</h2>
-                        <p class="text-muted" style="font-size: 0.84rem;">Record, filter, edit, or delete Debit (Loss), Credit (Gain), and Transfer entries.</p>
+                        <h2 style="font-size: 1.3rem; font-weight: 800;">Transaction Ledger</h2>
+                        <p class="text-muted" style="font-size: 0.82rem;">Record, filter, edit, or delete Debit (Loss), Credit (Gain), and Transfer entries.</p>
                     </div>
                     <div class="flex-row">
-                        <button onclick="openCategoriesModal()" class="btn btn-outline">Manage Categories</button>
-                        <button onclick="openTransactionModal()" class="btn btn-primary">+ New Transaction</button>
+                        <button onclick="openCategoriesModal()" class="btn btn-outline btn-sm">Manage Categories</button>
+                        <button onclick="openTransactionModal()" class="btn btn-primary btn-sm">+ New Transaction</button>
                     </div>
                 </div>
 
@@ -949,9 +1000,9 @@
                     </div>
                 </div>
 
-                <!-- Transactions Table -->
+                <!-- Transactions Table (Desktop) + Compact Cards (Mobile < 640px) -->
                 <div class="card" style="padding: 0; overflow: hidden;">
-                    <div class="table-wrap">
+                    <div class="table-wrap desktop-ledger-table">
                         <table>
                             <thead>
                                 <tr>
@@ -967,7 +1018,10 @@
                             <tbody id="transactions-table-body"></tbody>
                         </table>
                     </div>
-                    <div id="transactions-empty-state" class="hidden" style="padding: 3rem 1rem; text-align: center;">
+
+                    <div id="transactions-mobile-list" class="mobile-ledger-list"></div>
+
+                    <div id="transactions-empty-state" class="hidden" style="padding: 2.75rem 1rem; text-align: center;">
                         <h4 style="font-weight: 700;">No transactions found</h4>
                         <p class="text-muted" style="font-size: 0.8rem; margin-top: 0.25rem;">Adjust your filters or click "+ New Transaction" to add a record.</p>
                     </div>
@@ -977,15 +1031,15 @@
             <!-- =============================================================
                  TAB 3: BANKS & CREDIT CARDS
             ============================================================== -->
-            <section id="tab-banks" class="hidden fade-in" style="display: flex; flex-direction: column; gap: 1.75rem;">
+            <section id="tab-banks" class="hidden fade-in" style="display: flex; flex-direction: column; gap: 1.5rem;">
                 <!-- Debit Banks -->
-                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                <div style="display: flex; flex-direction: column; gap: 0.95rem;">
                     <div class="flex-between">
                         <div>
-                            <h2 style="font-size: 1.25rem; font-weight: 800;">Debit Banks & Digital Wallets</h2>
-                            <p class="text-muted" style="font-size: 0.84rem;">Declare bank names (e.g., BDO, BPI, UnionBank, GCash, Maya) and balances.</p>
+                            <h2 style="font-size: 1.2rem; font-weight: 800;">Debit Banks & Digital Wallets</h2>
+                            <p class="text-muted" style="font-size: 0.82rem;">Declare bank names (e.g., BDO, BPI, UnionBank, GCash, Maya) and balances.</p>
                         </div>
-                        <button onclick="openDebitModal()" class="btn btn-sky">+ Add Debit Bank</button>
+                        <button onclick="openDebitModal()" class="btn btn-sky btn-sm">+ Add Debit Bank</button>
                     </div>
                     <div id="debit-banks-grid" class="grid-3"></div>
                 </div>
@@ -993,13 +1047,13 @@
                 <hr style="border: 0; border-top: 1px solid var(--border-color);">
 
                 <!-- Credit Cards & Installments -->
-                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                <div style="display: flex; flex-direction: column; gap: 0.95rem;">
                     <div class="flex-between">
                         <div>
-                            <h2 style="font-size: 1.25rem; font-weight: 800;">Credit Cards & Installment Plans</h2>
-                            <p class="text-muted" style="font-size: 0.84rem;">Manage credit cards by bank name, track installments, and pay monthly amortizations.</p>
+                            <h2 style="font-size: 1.2rem; font-weight: 800;">Credit Cards & Installment Plans</h2>
+                            <p class="text-muted" style="font-size: 0.82rem;">Manage credit cards by bank name, track installments, and pay monthly amortizations.</p>
                         </div>
-                        <button onclick="openCreditCardModal()" class="btn btn-amber">+ Add Credit Card</button>
+                        <button onclick="openCreditCardModal()" class="btn btn-amber btn-sm">+ Add Credit Card</button>
                     </div>
                     <div id="credit-cards-grid" class="grid-2"></div>
                 </div>
@@ -1008,13 +1062,13 @@
             <!-- =============================================================
                  TAB 4: BUDGETS & GOALS
             ============================================================== -->
-            <section id="tab-planning" class="hidden fade-in" style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <section id="tab-planning" class="hidden fade-in" style="display: flex; flex-direction: column; gap: 1.35rem;">
                 <!-- Monthly Category Budgets -->
                 <div class="card" style="display: flex; flex-direction: column; gap: 1rem;">
                     <div class="flex-between">
                         <div>
-                            <h2 style="font-size: 1.15rem; font-weight: 800;">Monthly Category Budgets</h2>
-                            <p class="text-muted" style="font-size: 0.82rem;">Set monthly spending caps per category and monitor progress.</p>
+                            <h2 style="font-size: 1.12rem; font-weight: 800;">Monthly Category Budgets</h2>
+                            <p class="text-muted" style="font-size: 0.8rem;">Set monthly spending caps per category and monitor progress.</p>
                         </div>
                         <div class="flex-row">
                             <label for="budget-month-picker" style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted);">Month:</label>
@@ -1035,10 +1089,10 @@
                 <div class="card" style="display: flex; flex-direction: column; gap: 1rem;">
                     <div class="flex-between">
                         <div>
-                            <h2 style="font-size: 1.15rem; font-weight: 800;">Savings Goals / Sinking Funds</h2>
-                            <p class="text-muted" style="font-size: 0.82rem;">Track targets like Emergency Fund, Travel, or upgrades.</p>
+                            <h2 style="font-size: 1.12rem; font-weight: 800;">Savings Goals / Sinking Funds</h2>
+                            <p class="text-muted" style="font-size: 0.8rem;">Track targets like Emergency Fund, Travel, or upgrades.</p>
                         </div>
-                        <button onclick="openGoalModal()" class="btn btn-indigo">+ New Goal</button>
+                        <button onclick="openGoalModal()" class="btn btn-indigo btn-sm">+ New Goal</button>
                     </div>
                     <div id="savings-goals-grid" class="grid-3"></div>
                 </div>
@@ -1047,10 +1101,10 @@
                 <div class="card" style="display: flex; flex-direction: column; gap: 1rem;">
                     <div class="flex-between">
                         <div>
-                            <h2 style="font-size: 1.15rem; font-weight: 800;">Recurring Bills & Income</h2>
-                            <p class="text-muted" style="font-size: 0.82rem;">Save monthly bills or salary items and log them with one click.</p>
+                            <h2 style="font-size: 1.12rem; font-weight: 800;">Recurring Bills & Income</h2>
+                            <p class="text-muted" style="font-size: 0.8rem;">Save monthly bills or salary items and log them with one click.</p>
                         </div>
-                        <button onclick="openRecurringModal()" class="btn btn-amber">+ Add Recurring</button>
+                        <button onclick="openRecurringModal()" class="btn btn-amber btn-sm">+ Add Recurring</button>
                     </div>
                     <div id="recurring-items-list" class="grid-2"></div>
                 </div>
@@ -1061,7 +1115,7 @@
         <button id="floating-quick-add-btn" onclick="openTransactionModal()" class="fab-add" title="Quick Add Transaction (Shortcut: N)">+</button>
 
         <footer class="app-footer">
-            PesoTrack Offline Personal Budget System (₱) • Shortcuts: <kbd>N</kbd> New Entry • <kbd>H</kbd> Privacy Mode • <kbd>Esc</kbd> Close Modal
+            PesoTrack Offline Personal Budget System (₱)<span class="shortcuts-hint"> • Shortcuts: <kbd>N</kbd> New Entry • <kbd>H</kbd> Privacy Mode • <kbd>Esc</kbd> Close Modal</span>
         </footer>
     </div>
 
@@ -1105,22 +1159,22 @@
                         <label class="flow-option">
                             <input type="radio" name="tx-flow" value="DEBIT" checked>
                             <div class="flow-card">
-                                <div style="font-weight: 800; font-size: 0.82rem;">↓ Debit (Loss)</div>
-                                <div style="font-size: 0.7rem; opacity: 0.8;">Expense</div>
+                                <div style="font-weight: 800; font-size: 0.8rem;">↓ Debit (Loss)</div>
+                                <div style="font-size: 0.68rem; opacity: 0.8;">Expense</div>
                             </div>
                         </label>
                         <label class="flow-option">
                             <input type="radio" name="tx-flow" value="CREDIT">
                             <div class="flow-card">
-                                <div style="font-weight: 800; font-size: 0.82rem;">↑ Credit (Gain)</div>
-                                <div style="font-size: 0.7rem; opacity: 0.8;">Income</div>
+                                <div style="font-weight: 800; font-size: 0.8rem;">↑ Credit (Gain)</div>
+                                <div style="font-size: 0.68rem; opacity: 0.8;">Income</div>
                             </div>
                         </label>
                         <label class="flow-option">
                             <input type="radio" name="tx-flow" value="TRANSFER">
                             <div class="flow-card">
-                                <div style="font-weight: 800; font-size: 0.82rem;">⇄ Transfer</div>
-                                <div style="font-size: 0.7rem; opacity: 0.8;">Bank ↔ Bank</div>
+                                <div style="font-weight: 800; font-size: 0.8rem;">⇄ Transfer</div>
+                                <div style="font-size: 0.68rem; opacity: 0.8;">Bank ↔ Bank</div>
                             </div>
                         </label>
                     </div>
@@ -1800,7 +1854,7 @@
         }
 
         function updatePrivacyButtonUI() {
-            document.getElementById('privacy-mode-label').textContent = budgetData.privacyMode ? '🙈 Hidden' : '👁 Visible';
+            document.getElementById('privacy-mode-label').textContent = budgetData.privacyMode ? '🙈 Hide' : '👁 Show';
         }
 
         document.getElementById('privacy-mode-btn').addEventListener('click', togglePrivacyMode);
@@ -2841,14 +2895,19 @@
 
             let fCredit = 0, fDebit = 0;
             const tbody = document.getElementById('transactions-table-body');
+            const mobileList = document.getElementById('transactions-mobile-list');
             const empty = document.getElementById('transactions-empty-state');
 
             if (filtered.length === 0) {
                 tbody.innerHTML = '';
+                mobileList.innerHTML = '';
                 empty.classList.remove('hidden');
             } else {
                 empty.classList.add('hidden');
-                tbody.innerHTML = filtered.map(tx => {
+                const desktopRows = [];
+                const mobileRows = [];
+
+                filtered.forEach(tx => {
                     const amt = Number(tx.amount) || 0;
                     if (tx.flow === 'CREDIT') fCredit += amt;
                     else if (tx.flow === 'DEBIT') fDebit += amt;
@@ -2862,8 +2921,9 @@
                     const amtClass = tx.flow === 'CREDIT' ? 'text-emerald' : tx.flow === 'TRANSFER' ? 'text-sky' : 'text-rose';
                     const prefix = tx.flow === 'CREDIT' ? '+' : tx.flow === 'TRANSFER' ? '⇄ ' : '-';
                     const descHTML = tx.description ? `<strong>${escapeHTML(tx.description)}</strong>` : `<span class="text-muted">—</span>`;
+                    const mobileTitle = tx.description ? escapeHTML(tx.description) : escapeHTML(tx.category);
 
-                    return `
+                    desktopRows.push(`
                         <tr>
                             <td style="white-space: nowrap; font-size: 0.78rem;">${escapeHTML(tx.date)}</td>
                             <td>${badge}</td>
@@ -2876,8 +2936,35 @@
                                 <button onclick="deleteTransaction('${tx.id}')" class="icon-btn danger" title="Delete">🗑</button>
                             </td>
                         </tr>
-                    `;
-                }).join('');
+                    `);
+
+                    mobileRows.push(`
+                        <div class="mobile-tx-item">
+                            <div class="flex-between" style="align-items: flex-start; flex-wrap: nowrap;">
+                                <div style="min-width: 0;">
+                                    <div style="font-weight: 700; font-size: 0.9rem; word-break: break-word;">${mobileTitle}</div>
+                                    <div class="text-muted" style="font-size: 0.74rem; margin-top: 0.1rem;">${escapeHTML(tx.date)} • ${escapeHTML(tx.accountLabel || 'Cash')}</div>
+                                </div>
+                                <div style="text-align: right; flex-shrink: 0;">
+                                    <div class="${amtClass}" style="font-weight: 800; font-size: 0.96rem;">${prefix}${formatPHP(amt)}</div>
+                                </div>
+                            </div>
+                            <div class="flex-between" style="margin-top: 0.2rem;">
+                                <div class="flex-row" style="gap: 0.35rem;">
+                                    ${badge}
+                                    <span class="badge badge-neutral">${escapeHTML(tx.category)}</span>
+                                </div>
+                                <div style="display: flex; gap: 0.25rem;">
+                                    <button onclick="openTransactionModal('${tx.id}')" class="btn btn-outline btn-sm" title="Edit">✎ Edit</button>
+                                    <button onclick="deleteTransaction('${tx.id}')" class="btn btn-rose-soft btn-sm" title="Delete">🗑</button>
+                                </div>
+                            </div>
+                        </div>
+                    `);
+                });
+
+                tbody.innerHTML = desktopRows.join('');
+                mobileList.innerHTML = mobileRows.join('');
             }
 
             document.getElementById('filtered-credit-sum').textContent = formatPHP(fCredit);
