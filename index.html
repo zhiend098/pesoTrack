@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#059669">
     <meta name="description" content="PesoTrack - Offline Personal Budget, Cash on Hand, Banks & Installments Tracker in PHP (₱)">
     <title>PesoTrack — Offline Personal Budget, Cash & Installments (₱)</title>
@@ -71,6 +71,7 @@
         html {
             font-size: 16px;
             -webkit-text-size-adjust: 100%;
+            touch-action: manipulation;
         }
 
         body {
@@ -80,6 +81,7 @@
             line-height: 1.5;
             min-height: 100vh;
             overflow-x: hidden;
+            touch-action: pan-x pan-y;
             -webkit-font-smoothing: antialiased;
         }
 
@@ -198,7 +200,7 @@
         select {
             width: 100%;
             padding: 0.58rem 0.8rem;
-            font-size: 0.9rem;
+            font-size: 1rem;
             color: var(--text-primary);
             background: var(--bg-surface);
             border: 1px solid var(--border-strong);
@@ -650,7 +652,8 @@
         .info-tip-popover {
             position: absolute;
             top: calc(100% + 0.45rem);
-            right: 0;
+            left: -10.5rem;
+            right: auto;
             width: 17.5rem;
             max-width: calc(100vw - 2rem);
             background: #0f172a;
@@ -663,7 +666,14 @@
             box-shadow: var(--shadow-lg);
             z-index: 45;
         }
+        @media (min-width: 768px) {
+            .info-tip-popover {
+                left: auto;
+                right: 0;
+            }
+        }
 
+        /* Progress Bar */
         .progress-track {
             width: 100%;
             height: 0.55rem;
@@ -677,9 +687,15 @@
             transition: width 0.3s ease;
         }
 
-        /* =====================================================================
-           LEDGER TABLE (DESKTOP) & MOBILE CARD LIST (MOBILE)
-        ===================================================================== */
+        /* Sub-items inside cards */
+        .sub-box {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 0.7rem 0.85rem;
+        }
+
+        /* Tables (Desktop) & Stacked Cards (Mobile) */
         .table-wrap {
             width: 100%;
             overflow-x: auto;
@@ -690,53 +706,40 @@
             text-align: left;
             font-size: 0.85rem;
         }
-        .data-table th {
-            background: var(--bg-app);
-            padding: 0.75rem 0.9rem;
+        table.data-table th {
+            background: #f8fafc;
+            color: var(--text-muted);
             font-size: 0.7rem;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.04em;
-            color: var(--text-muted);
+            padding: 0.7rem 0.9rem;
             border-bottom: 1px solid var(--border-color);
             white-space: nowrap;
         }
-        .data-table td {
-            padding: 0.8rem 0.9rem;
+        table.data-table td {
+            padding: 0.75rem 0.9rem;
             border-bottom: 1px solid #f1f5f9;
             vertical-align: middle;
         }
-        .data-table tr:hover td { background: #f8fafc; }
+        table.data-table tr:hover td { background: #f8fafc; }
 
-        .desktop-only-table { display: none; }
         .mobile-tx-list {
             display: flex;
             flex-direction: column;
-            gap: 0.65rem;
-            padding: 0.85rem;
+            divide-y: 1px solid var(--border-color);
         }
         .mobile-tx-item {
-            background: var(--bg-app);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-md);
-            padding: 0.8rem;
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid #f1f5f9;
             display: flex;
             flex-direction: column;
             gap: 0.45rem;
         }
+        .mobile-tx-item:last-child { border-bottom: none; }
 
-        .filter-grid {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 0.6rem;
-        }
-
-        .sub-box {
-            background: var(--bg-app);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-md);
-            padding: 0.8rem;
-        }
+        .desktop-only-table { display: none; }
+        .mobile-only-list { display: block; }
 
         /* =====================================================================
            MODALS & TOASTS
@@ -746,73 +749,65 @@
             inset: 0;
             z-index: 60;
             background: rgba(15, 23, 42, 0.55);
-            backdrop-filter: blur(2px);
+            backdrop-filter: blur(3px);
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 0.85rem;
-            overflow-y: auto;
+            padding: 1rem;
         }
         .modal-box {
             width: 100%;
-            max-width: 28rem;
+            max-width: 29rem;
             max-height: 90vh;
             overflow-y: auto;
             background: var(--bg-surface);
+            border: 1px solid var(--border-color);
             border-radius: var(--radius-xl);
             box-shadow: var(--shadow-lg);
-            border: 1px solid var(--border-color);
-            animation: fadeIn 0.16s ease-out;
         }
         .modal-header {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: var(--bg-surface);
             padding: 1rem 1.25rem;
-            border-bottom: 1px solid #f1f5f9;
+            border-bottom: 1px solid var(--border-color);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            position: sticky;
-            top: 0;
-            background: var(--bg-surface);
-            z-index: 2;
         }
-        .modal-title { font-size: 1rem; font-weight: 700; }
         .modal-body {
-            padding: 1.15rem 1.25rem;
+            padding: 1.25rem;
             display: flex;
             flex-direction: column;
             gap: 0.9rem;
-        }
-        .modal-footer {
-            display: flex;
-            justify-content: flex-end;
-            gap: 0.55rem;
-            padding-top: 0.35rem;
         }
 
         .flow-selector {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 0.4rem;
+            gap: 0.35rem;
+            background: var(--bg-subtle);
+            padding: 0.3rem;
+            border-radius: var(--radius-md);
         }
         .flow-btn {
-            padding: 0.55rem 0.4rem;
-            border-radius: var(--radius-md);
-            border: 1px solid var(--border-strong);
-            font-size: 0.78rem;
+            padding: 0.52rem 0.25rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.76rem;
             font-weight: 700;
             color: var(--text-secondary);
-            text-align: center;
         }
-        .flow-btn.active-debit { border-color: var(--rose); background: var(--rose-light); color: var(--rose-dark); }
-        .flow-btn.active-credit { border-color: var(--emerald); background: var(--emerald-light); color: var(--emerald-dark); }
-        .flow-btn.active-transfer { border-color: var(--sky); background: var(--sky-light); color: #0369a1; }
+        .flow-btn.active-debit { background: var(--rose); color: #fff; }
+        .flow-btn.active-credit { background: var(--emerald); color: #fff; }
+        .flow-btn.active-transfer { background: var(--sky); color: #fff; }
 
         #toast-container {
             position: fixed;
             bottom: 4.75rem;
-            right: 1rem;
             left: 1rem;
-            z-index: 70;
+            right: 1rem;
+            z-index: 80;
             display: flex;
             flex-direction: column;
             align-items: flex-end;
@@ -821,44 +816,37 @@
         }
         .toast-item {
             pointer-events: auto;
-            background: var(--bg-dark);
-            color: #fff;
+            max-width: 24rem;
+            width: 100%;
             padding: 0.72rem 1rem;
             border-radius: var(--radius-md);
             font-size: 0.82rem;
             font-weight: 600;
+            color: #fff;
             box-shadow: var(--shadow-lg);
-            border-left: 4px solid var(--emerald);
-            max-width: 24rem;
-            width: 100%;
-            line-height: 1.4;
+            animation: fadeIn 0.2s ease-out;
         }
-        .toast-item.error { background: var(--rose); border-left-color: #881337; }
-        .toast-item.info { background: var(--indigo); border-left-color: #312e81; }
-        .toast-item.sync { background: #064e3b; border-left-color: #34d399; }
+        .toast-item.success { background: var(--emerald-dark); }
+        .toast-item.error { background: var(--rose-dark); }
+        .toast-item.info { background: var(--bg-dark); }
+        .toast-item.sync { background: #0369a1; border-left: 4px solid #38bdf8; }
 
         /* =====================================================================
-           RESPONSIVE BREAKPOINTS
+           RESPONSIVE BREAKPOINTS (Tablet & Desktop)
         ===================================================================== */
         @media (min-width: 640px) {
             .grid-kpi { grid-template-columns: repeat(2, 1fr); }
-            .grid-3 { grid-template-columns: repeat(2, 1fr); }
-            .filter-grid { grid-template-columns: repeat(2, 1fr); }
-            #toast-container { left: auto; bottom: 1.25rem; }
-            .toast-item { width: auto; }
-        }
-
-        @media (min-width: 768px) {
-            nav.desktop-nav { display: flex; }
-            nav.mobile-bottom-nav { display: none; }
-            main.app-main { padding-bottom: 2.5rem; }
             .grid-2 { grid-template-columns: repeat(2, 1fr); }
+            .grid-3 { grid-template-columns: repeat(2, 1fr); }
             .desktop-only-table { display: block; }
-            .mobile-tx-list { display: none; }
-            .filter-grid { grid-template-columns: 2fr 1fr 1fr 1fr 1fr auto; }
+            .mobile-only-list { display: none; }
+            #toast-container { bottom: 1.5rem; left: auto; right: 1.5rem; }
         }
 
         @media (min-width: 1024px) {
+            nav.desktop-nav { display: flex; }
+            nav.mobile-bottom-nav { display: none; }
+            main.app-main { padding-bottom: 2.5rem; }
             .grid-kpi { grid-template-columns: repeat(3, 1fr); }
             .grid-3 { grid-template-columns: repeat(3, 1fr); }
         }
@@ -866,64 +854,63 @@
 </head>
 <body>
 
-    <!-- Toast Notifications -->
-    <div id="toast-container"></div>
-
     <!-- =====================================================================
-         1. LOGIN VIEW
-    ====================================================================== -->
-    <div id="login-screen">
+         LOGIN GATE SCREEN
+    ===================================================================== -->
+    <section id="login-screen">
         <div class="login-card fade-in">
             <div class="login-banner">
                 <div class="login-logo">₱</div>
-                <h1 style="font-size: 1.45rem; font-weight: 800;">PesoTrack</h1>
-                <p style="font-size: 0.84rem; opacity: 0.9; margin-top: 0.2rem;">Offline Personal Budget, Cash, Banks & Installments (₱)</p>
+                <h1 style="font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em;">PesoTrack</h1>
+                <p style="font-size: 0.8rem; color: #d1fae5; margin-top: 0.2rem;">Offline Personal Budget, Cash & Installments Tracker</p>
             </div>
-
             <form id="login-form" class="login-body">
                 <div id="login-error" class="error-banner hidden">
                     <span id="login-error-text">Invalid username or password.</span>
                 </div>
 
                 <div>
-                    <label for="login-username" class="field-label">Username</label>
+                    <label class="field-label" for="login-username">Username</label>
                     <input type="text" id="login-username" required autocomplete="username" placeholder="Enter username">
                 </div>
 
                 <div>
-                    <label for="login-password" class="field-label">Password</label>
-                    <div style="display: flex; gap: 0.4rem;">
-                        <input type="password" id="login-password" required autocomplete="current-password" placeholder="Enter password">
-                        <button type="button" id="toggle-login-pw" class="btn btn-outline btn-sm" title="Show/Hide Password">Show</button>
+                    <label class="field-label" for="login-password">Password</label>
+                    <div style="position: relative;">
+                        <input type="password" id="login-password" required autocomplete="current-password" placeholder="Enter password" style="padding-right: 4rem;">
+                        <button type="button" id="toggle-login-pw" style="position: absolute; right: 0.65rem; top: 50%; transform: translateY(-50%); font-size: 0.75rem; font-weight: 700; color: var(--text-muted);">Show</button>
                     </div>
                 </div>
 
-                <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; color: var(--text-secondary); cursor: pointer;">
-                    <input type="checkbox" id="login-remember-me" checked style="width: auto; min-height: auto;">
-                    <span>Keep me signed in on this device until I click Exit</span>
+                <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; color: var(--text-secondary); cursor: pointer;">
+                    <input type="checkbox" id="login-remember-me" checked style="width: 1rem; height: 1rem; accent-color: var(--emerald);">
+                    <span>Keep me logged in on this device until I click Exit</span>
                 </label>
 
-                <button type="submit" class="btn btn-primary btn-lg">Sign In to Dashboard →</button>
+                <button type="submit" class="btn btn-primary btn-lg">Unlock Budget Tracker</button>
+
+                <p class="text-muted" style="text-align: center; font-size: 0.74rem; padding-top: 0.5rem; border-top: 1px solid #f1f5f9;">
+                    100% Offline Local Storage • Philippine Peso (₱)
+                </p>
             </form>
         </div>
-    </div>
+    </section>
 
     <!-- =====================================================================
-         2. MAIN APPLICATION SHELL
-    ====================================================================== -->
+         MAIN APPLICATION SHELL
+    ===================================================================== -->
     <div id="app-shell" class="hidden">
 
         <!-- Sticky Top Header -->
         <header class="app-header">
             <div class="container header-inner">
-                <!-- Brand Logo + Stacked PHP (₱) & Offline Ready Badges -->
                 <div class="brand-wrap">
                     <div class="brand-icon">₱</div>
                     <div class="brand-stack">
                         <span class="brand-title">PesoTrack</span>
                         <div class="brand-sub-badges">
                             <span class="currency-pill">PHP (₱)</span>
-                            <span class="offline-pill">
+                            <span class="offline-pill" id="offline-status-badge" title="Works offline on this device">
                                 <span class="status-dot"></span>
                                 <span id="offline-status-label">Offline Ready</span>
                             </span>
@@ -931,366 +918,344 @@
                     </div>
                 </div>
 
-                <!-- Desktop Navigation Tabs -->
-                <nav class="desktop-nav" aria-label="Main Tabs">
+                <!-- Desktop Navigation -->
+                <nav class="desktop-nav" aria-label="Primary">
                     <button type="button" data-tab="overview" class="nav-tab active">Overview</button>
                     <button type="button" data-tab="transactions" class="nav-tab">Ledger</button>
                     <button type="button" data-tab="banks" class="nav-tab">Banks & Cards</button>
                     <button type="button" data-tab="planning" class="nav-tab">Budgets & Goals</button>
                 </nav>
 
-                <!-- Streamlined Header Actions: + New Entry, Settings Gear Popover, Exit -->
+                <!-- Top Right Actions: + New Entry, Settings Gear, Exit -->
                 <div class="header-actions">
-                    <button type="button" onclick="openTransactionModal()" class="btn btn-primary btn-sm">+ New Entry</button>
+                    <button type="button" onclick="openTransactionModal()" class="btn btn-primary btn-sm" title="Record New Entry (Shortcut: N)">+ New Entry</button>
 
-                    <!-- Settings Gear Button & Popover -->
+                    <!-- Settings Gear Dropdown -->
                     <div class="settings-menu-wrap" id="settings-menu-wrap">
-                        <button type="button" id="settings-menu-btn" class="settings-gear-btn" aria-haspopup="true" aria-expanded="false" aria-label="Settings Menu" title="Settings & Tools">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <button type="button" id="settings-menu-btn" class="settings-gear-btn" aria-expanded="false" aria-haspopup="true" title="Settings & Tools">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <circle cx="12" cy="12" r="3"></circle>
                                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
                             </svg>
                         </button>
 
                         <div id="settings-popover" class="settings-popover hidden" role="menu">
-                            <div class="settings-popover-header">Settings & Tools</div>
+                            <div class="settings-popover-header">App Settings & Tools</div>
 
                             <button type="button" id="toggle-privacy-btn" class="settings-menu-item" role="menuitem">
-                                <span class="settings-item-left">
-                                    <span>👁</span>
-                                    <span>Privacy Mode</span>
-                                </span>
+                                <span class="settings-item-left"><span>👁</span><span>Hide Amounts</span></span>
                                 <span id="privacy-status-badge" class="settings-item-badge">Visible</span>
                             </button>
 
                             <button type="button" id="open-categories-btn" class="settings-menu-item" role="menuitem">
-                                <span class="settings-item-left">
-                                    <span>🏷️</span>
-                                    <span>Tags / Categories</span>
-                                </span>
+                                <span class="settings-item-left"><span>🏷</span><span>Categories</span></span>
+                                <span class="text-muted" style="font-size: 0.72rem;">Edit</span>
                             </button>
 
                             <button type="button" id="open-backup-btn" class="settings-menu-item" role="menuitem">
-                                <span class="settings-item-left">
-                                    <span>💾</span>
-                                    <span>Backup & Restore</span>
-                                </span>
-                                <span id="backup-reminder-badge" class="settings-item-badge">Never</span>
+                                <span class="settings-item-left"><span>💾</span><span>Backup & Restore</span></span>
+                                <span id="backup-reminder-badge" class="settings-item-badge">Due</span>
                             </button>
 
                             <button type="button" id="open-change-pw-btn" class="settings-menu-item" role="menuitem">
-                                <span class="settings-item-left">
-                                    <span>🔑</span>
-                                    <span>Change Password</span>
-                                </span>
+                                <span class="settings-item-left"><span>🔑</span><span>Change Password</span></span>
                             </button>
 
-                            <div style="border-top: 1px solid #f1f5f9; margin-top: 0.15rem; padding: 0.4rem 0.65rem; display: flex; align-items: center; justify-content: space-between; font-size: 0.74rem; color: var(--text-muted);">
-                                <span>Auto-Sync Status</span>
+                            <div style="border-top: 1px solid #f1f5f9; margin: 0.15rem 0;"></div>
+
+                            <div class="settings-menu-item" style="cursor: default; font-weight: 500; font-size: 0.76rem; color: var(--text-secondary);">
+                                <span>Auto-Sync Balances</span>
                                 <span id="settings-autosync-badge" class="settings-item-badge active">ON</span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Exit Button -->
-                    <button type="button" id="logout-btn" class="btn btn-rose-soft btn-sm">Exit</button>
+                    <!-- Dedicated Exit Button -->
+                    <button type="button" id="logout-btn" class="btn btn-rose-soft btn-sm" title="Lock & Sign Out">Exit</button>
                 </div>
             </div>
         </header>
 
-        <!-- Main Workspace -->
+        <!-- Main Content -->
         <main class="container app-main">
 
-            <!-- =============================================================
-                 TAB 1: OVERVIEW
-            ============================================================== -->
-            <section id="tab-overview" class="fade-in" style="display: flex; flex-direction: column; gap: 1.25rem;">
+            <!-- ==================== TAB 1: OVERVIEW ==================== -->
+            <section id="tab-overview" class="fade-in" style="display: flex; flex-direction: column; gap: 1.15rem;">
                 <div class="flex-between">
                     <div>
-                        <h2 style="font-size: 1.25rem; font-weight: 800;">Financial Overview</h2>
+                        <h1 style="font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em;">Financial Overview</h1>
                         <p class="text-muted" style="font-size: 0.82rem;">Real-time PHP (₱) summary across Cash on Hand, banks, credit installments & cash flow.</p>
                     </div>
                     <div class="flex-row">
-                        <div class="sub-box flex-row" style="padding: 0.42rem 0.7rem; font-size: 0.78rem; font-weight: 600;">
-                            <label style="display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer;">
-                                <input type="checkbox" id="autosync-toggle" style="width: auto; min-height: auto;">
+                        <div class="info-tooltip-wrap" id="autosync-tip-wrap">
+                            <label style="display: inline-flex; align-items: center; gap: 0.45rem; background: var(--bg-surface); border: 1px solid var(--border-color); padding: 0.45rem 0.75rem; border-radius: var(--radius-md); font-size: 0.78rem; font-weight: 600; cursor: pointer;">
+                                <input type="checkbox" id="autosync-toggle" checked style="width: 0.95rem; height: 0.95rem; accent-color: var(--emerald);">
                                 <span>Auto-Sync Banks & Cash</span>
-                            </label>
-                            <div class="info-tooltip-wrap" id="autosync-tip-wrap">
                                 <button type="button" id="autosync-tip-btn" class="info-tip-btn" aria-label="How Auto-Sync works" title="How Auto-Sync works">i</button>
-                                <div id="autosync-tip-popover" class="info-tip-popover hidden">
-                                    <strong style="color: #6ee7b7; display: block; margin-bottom: 0.25rem;">Auto-Sync Banks & Cash</strong>
-                                    When <strong>ON</strong>, adding, editing, transferring, or deleting transactions automatically updates the selected Bank, E-Wallet, or Cash on Hand balance.<br><br>
-                                    When <strong>OFF</strong>, entries log to the ledger only without changing account balances.
-                                </div>
+                            </label>
+                            <div id="autosync-tip-popover" class="info-tip-popover hidden">
+                                <strong style="display: block; color: #34d399; margin-bottom: 0.25rem;">Auto-Sync Banks & Cash</strong>
+                                When <strong>ON</strong>, adding, editing, transferring, or deleting transactions automatically updates the selected Bank, E-Wallet, or Cash on Hand balance.<br><br>
+                                When <strong>OFF</strong>, entries log to the ledger only without changing account balances.
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- KPI Cards (Cash on Hand + Debit Banks + Credit Installments + Cash Flow) -->
+                <!-- 6 KPI Cards -->
                 <div class="grid-kpi">
+                    <!-- Cash on Hand Card -->
                     <div class="card" style="border-color: var(--emerald-border); background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);">
-                        <div class="kpi-label" style="color: var(--emerald-dark);">Cash on Hand (Physical)</div>
-                        <div id="kpi-cash-on-hand" class="kpi-value text-emerald">₱0.00</div>
+                        <div class="kpi-label text-emerald">Cash on Hand (Physical)</div>
+                        <div class="kpi-value text-emerald" id="kpi-cash-on-hand">₱0.00</div>
                         <div class="kpi-footer">
                             <span>Physical bills & coins wallet</span>
-                            <button onclick="openCashOnHandModal()" class="text-emerald" style="font-weight: 700;">Edit ₱</button>
+                            <button type="button" onclick="openCashOnHandModal()" class="text-emerald" style="font-weight: 700;">Edit ₱</button>
                         </div>
                     </div>
 
                     <div class="card">
                         <div class="kpi-label">Debit Bank Accounts</div>
-                        <div id="kpi-debit-banks" class="kpi-value">₱0.00</div>
+                        <div class="kpi-value" id="kpi-debit-banks">₱0.00</div>
                         <div class="kpi-footer">
                             <span id="kpi-debit-count">0 active debit accounts</span>
-                            <button onclick="switchTab('banks')" class="text-sky" style="font-weight: 700;">Manage →</button>
+                            <button type="button" onclick="switchTab('banks')" class="text-sky" style="font-weight: 700;">Manage →</button>
                         </div>
                     </div>
 
                     <div class="card">
                         <div class="kpi-label">Credit Card Installments</div>
-                        <div id="kpi-credit-liabilities" class="kpi-value text-amber">₱0.00</div>
+                        <div class="kpi-value text-amber" id="kpi-credit-liabilities">₱0.00</div>
                         <div class="kpi-footer">
                             <span id="kpi-monthly-amort">Monthly: ₱0.00/mo</span>
-                            <button onclick="switchTab('banks')" class="text-amber" style="font-weight: 700;">View Cards →</button>
+                            <button type="button" onclick="switchTab('banks')" class="text-amber" style="font-weight: 700;">View Cards →</button>
                         </div>
                     </div>
 
                     <div class="card">
-                        <div class="kpi-label">Total Credit / Gain (+)</div>
-                        <div id="kpi-total-income" class="kpi-value text-emerald">₱0.00</div>
+                        <div class="kpi-label">Total Credit (Gain)</div>
+                        <div class="kpi-value text-emerald" id="kpi-total-income">₱0.00</div>
                         <div class="kpi-footer">
                             <span id="kpi-income-count">0 credit/gain entries</span>
-                            <span class="badge badge-credit">Gain</span>
+                            <span class="text-emerald" style="font-weight: 700;">+ Gain</span>
                         </div>
                     </div>
 
                     <div class="card">
-                        <div class="kpi-label">Total Debit / Loss (-)</div>
-                        <div id="kpi-total-expense" class="kpi-value text-rose">₱0.00</div>
+                        <div class="kpi-label">Total Debit (Loss)</div>
+                        <div class="kpi-value text-rose" id="kpi-total-expense">₱0.00</div>
                         <div class="kpi-footer">
                             <span id="kpi-expense-count">0 debit/loss entries</span>
-                            <span class="badge badge-debit">Loss</span>
+                            <span class="text-rose" style="font-weight: 700;">- Loss</span>
                         </div>
                     </div>
 
-                    <div class="card-dark" style="grid-column: 1 / -1;">
-                        <div class="flex-between">
-                            <div>
-                                <div class="kpi-label" style="color: #6ee7b7;">Net Available Balance (Cash on Hand + Debit Banks)</div>
-                                <div id="kpi-net-worth" class="kpi-value" style="color: #ffffff;">₱0.00</div>
-                            </div>
-                            <div style="text-align: right;">
-                                <span style="font-size: 0.72rem; color: #cbd5e1; display: block;">Total Cash on Hand + Debit Bank Accounts</span>
-                                <span id="kpi-net-after-cc" style="color: #6ee7b7; font-weight: 700; font-size: 0.85rem;">After CC Installments: ₱0.00</span>
-                            </div>
+                    <div class="card-dark">
+                        <div class="kpi-label" style="color: #94a3b8;">Net Available Balance (Cash + Banks)</div>
+                        <div class="kpi-value" id="kpi-net-worth">₱0.00</div>
+                        <div class="kpi-footer" style="border-top-color: #334155; color: #cbd5e1;">
+                            <span id="kpi-net-after-cc">After CC Installments: ₱0.00</span>
+                            <span class="text-emerald" style="font-weight: 700;">PHP</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Monthly Beginning & Ending Balance Analysis -->
-                <div class="card" id="monthly-statement-analysis-card" style="display: flex; flex-direction: column; gap: 0.95rem;">
-                    <div class="flex-between">
+                <!-- Daily End-of-Day Balance & Transparency Reconciliation -->
+                <div class="card">
+                    <div class="flex-between" style="margin-bottom: 0.85rem;">
                         <div>
-                            <h3 style="font-weight: 800; font-size: 1rem;">Monthly Beginning &amp; Ending Balance Analysis</h3>
-                            <p class="text-muted" style="font-size: 0.78rem;">
-                                Static monthly beginning note paired with that month&apos;s cash flow to analyze ending balance &amp; variance.
-                            </p>
+                            <h2 style="font-size: 0.95rem; font-weight: 800;">Daily End-of-Day Balance & Transparency Check</h2>
+                            <p class="text-muted" style="font-size: 0.76rem;">Yesterday's ending balance rolls over as today's beginning balance. Declare what is left at the end of the day to verify if your entries match or if an entry is missing.</p>
                         </div>
                         <div class="flex-row">
-                            <label for="analysis-month-picker" class="text-muted" style="font-size: 0.78rem; font-weight: 600;">Month:</label>
-                            <select id="analysis-month-picker" style="width: auto;"></select>
-                            <button type="button" id="edit-monthly-beg-btn" class="btn btn-indigo-soft btn-sm">✎ Set Month Beginning</button>
-                            <button type="button" id="edit-monthly-actual-end-btn" class="btn btn-outline btn-sm">✎ Actual End Note</button>
-                        </div>
-                    </div>
-
-                    <div class="grid-3">
-                        <div class="sub-box">
-                            <div class="kpi-label">Static Beginning Note</div>
-                            <div id="analysis-beg-value" style="font-size: 1.15rem; font-weight: 800; margin-top: 0.2rem;">₱0.00</div>
-                            <div id="analysis-beg-label" class="text-muted" style="font-size: 0.72rem; margin-top: 0.2rem;">Reference note for selected month</div>
-                        </div>
-
-                        <div class="sub-box">
-                            <div class="kpi-label">Monthly Net Flow (Credit − Debit)</div>
-                            <div id="analysis-net-flow" style="font-size: 1.15rem; font-weight: 800; margin-top: 0.2rem;">₱0.00</div>
-                            <div id="analysis-flow-detail" class="text-muted" style="font-size: 0.72rem; margin-top: 0.2rem;">Credit: ₱0.00 • Debit: ₱0.00</div>
-                        </div>
-
-                        <div class="sub-box" style="background: var(--emerald-light); border-color: var(--emerald-border);">
-                            <div class="kpi-label" style="color: var(--emerald-dark);">Calculated Ending Balance</div>
-                            <div id="analysis-ending-value" class="text-emerald" style="font-size: 1.15rem; font-weight: 800; margin-top: 0.2rem;">₱0.00</div>
-                            <div id="analysis-mom-change" style="font-size: 0.72rem; font-weight: 600; margin-top: 0.2rem;">vs Prev Month Ending: —</div>
-                        </div>
-                    </div>
-
-                    <div id="analysis-summary-banner" class="sub-box flex-between" style="background: #f8fafc; font-size: 0.8rem;">
-                        <span id="analysis-insight-text" style="color: var(--text-secondary);">
-                            Select a month or set a static beginning balance note to analyze monthly movement.
-                        </span>
-                        <span id="analysis-variance-badge" class="badge badge-neutral">Actual End: Not Recorded</span>
-                    </div>
-                </div>
-
-                <!-- Daily End-of-Day Reconciliation & Rollover Check -->
-                <div class="card" id="daily-eod-reconciliation-card" style="display: flex; flex-direction: column; gap: 0.95rem;">
-                    <div class="flex-between">
-                        <div>
-                            <h3 style="font-weight: 800; font-size: 1rem;">Daily End-of-Day Balance &amp; Transparency Check</h3>
-                            <p class="text-muted" style="font-size: 0.78rem;">
-                                Prior day&apos;s ending balance becomes today&apos;s beginning balance. Declare what&apos;s left at end of day to spot missing or unbalanced entries.
-                            </p>
-                        </div>
-                        <div class="flex-row">
-                            <label for="eod-date-picker" class="text-muted" style="font-size: 0.78rem; font-weight: 600;">Day:</label>
-                            <input type="date" id="eod-date-picker" style="width: auto;">
+                            <input type="date" id="eod-date-picker" style="width: auto; min-width: 9.8rem;">
                             <button type="button" id="open-eod-declare-btn" class="btn btn-primary btn-sm">✓ Declare End-of-Day Left</button>
                         </div>
                     </div>
 
-                    <div class="grid-3">
+                    <div class="grid-3" style="margin-bottom: 0.85rem;">
                         <div class="sub-box">
-                            <div class="kpi-label">Day Beginning Balance</div>
-                            <div id="eod-beg-value" style="font-size: 1.15rem; font-weight: 800; margin-top: 0.2rem;">₱0.00</div>
-                            <div id="eod-beg-source" class="text-muted" style="font-size: 0.72rem; margin-top: 0.2rem;">Carried over from previous day ending</div>
+                            <div class="kpi-label">Day Beginning Balance (Rollover)</div>
+                            <div style="font-size: 1.25rem; font-weight: 800; margin-top: 0.2rem;" id="eod-beg-value">₱0.00</div>
+                            <p class="text-muted" style="font-size: 0.72rem; margin-top: 0.2rem;" id="eod-beg-source">Carried over from previous day</p>
                         </div>
 
                         <div class="sub-box">
-                            <div class="kpi-label">Day Net Flow (Credit − Debit)</div>
-                            <div id="eod-net-flow" style="font-size: 1.15rem; font-weight: 800; margin-top: 0.2rem;">₱0.00</div>
-                            <div id="eod-flow-detail" class="text-muted" style="font-size: 0.72rem; margin-top: 0.2rem;">Credit: ₱0.00 • Debit: ₱0.00</div>
+                            <div class="kpi-label">Today's Ledger Flow (Credit − Debit)</div>
+                            <div style="font-size: 1.25rem; font-weight: 800; margin-top: 0.2rem;" id="eod-net-flow">₱0.00</div>
+                            <p class="text-muted" style="font-size: 0.72rem; margin-top: 0.2rem;" id="eod-flow-detail">Credit: ₱0.00 • Debit: ₱0.00</p>
                         </div>
 
-                        <div class="sub-box" style="background: #f0f9ff; border-color: #bae6fd;">
-                            <div class="kpi-label" style="color: #0369a1;">Expected Day Ending Balance</div>
-                            <div id="eod-expected-value" class="text-sky" style="font-size: 1.15rem; font-weight: 800; margin-top: 0.2rem;">₱0.00</div>
-                            <div id="eod-actual-left-label" class="text-muted" style="font-size: 0.72rem; margin-top: 0.2rem;">Declared Left: Not declared yet</div>
+                        <div class="sub-box" style="background: var(--sky-light); border-color: var(--sky-border);">
+                            <div class="kpi-label text-sky">Expected Day Ending Balance</div>
+                            <div class="text-sky" style="font-size: 1.25rem; font-weight: 800; margin-top: 0.2rem;" id="eod-expected-value">₱0.00</div>
+                            <p class="text-muted" style="font-size: 0.72rem; margin-top: 0.2rem;" id="eod-actual-left-label">Declared Left: Not declared yet</p>
                         </div>
                     </div>
 
-                    <div id="eod-audit-banner" class="sub-box flex-between" style="background: #f8fafc; font-size: 0.82rem;">
-                        <div style="display: flex; flex-direction: column; gap: 0.15rem;">
-                            <strong id="eod-audit-status-title">Pending End-of-Day Declaration</strong>
-                            <span id="eod-audit-detail" class="text-muted" style="font-size: 0.76rem;">
-                                Click &ldquo;Declare End-of-Day Left&rdquo; at the end of the selected day to verify if your entries are balanced or if an entry was missed.
-                            </span>
+                    <div id="eod-audit-banner" class="sub-box flex-between" style="background: #f8fafc;">
+                        <div style="font-size: 0.8rem;">
+                            <strong style="display: block;" id="eod-audit-status-title">End-of-Day Transparency Status</strong>
+                            <span class="text-muted" id="eod-audit-detail">Click "Declare End-of-Day Left" to check if your logged transactions match your actual remaining money.</span>
                         </div>
-                        <span id="eod-audit-badge" class="badge badge-neutral">Unchecked</span>
+                        <span class="badge badge-neutral" id="eod-audit-badge">Pending Check</span>
                     </div>
                 </div>
 
-                <!-- Breakdown + Recent Ledger -->
-                <div class="grid-2">
-                    <div class="card">
-                        <div class="flex-between" style="margin-bottom: 0.85rem;">
-                            <h3 style="font-weight: 700; font-size: 0.96rem;">Expense Breakdown by Category</h3>
-                            <span id="breakdown-total-label" class="text-muted" style="font-size: 0.78rem; font-weight: 600;">₱0.00</span>
+                <!-- Monthly Beginning & Ending Balance Analysis -->
+                <div class="card">
+                    <div class="flex-between" style="margin-bottom: 0.85rem;">
+                        <div>
+                            <h2 style="font-size: 0.95rem; font-weight: 800;">Monthly Beginning & Ending Balance Analysis</h2>
+                            <p class="text-muted" style="font-size: 0.76rem;">Static monthly beginning reference note + monthly cash flow to analyze each month's ending balance.</p>
                         </div>
-                        <div id="category-breakdown-list" style="display: flex; flex-direction: column; gap: 0.75rem;"></div>
+                        <div class="flex-row">
+                            <select id="analysis-month-picker" style="width: auto; min-width: 9.5rem;"></select>
+                            <button type="button" id="edit-monthly-beg-btn" class="btn btn-outline btn-sm">✎ Set Month Beginning</button>
+                            <button type="button" id="edit-monthly-actual-end-btn" class="btn btn-ghost btn-sm">✎ Actual End Note</button>
+                        </div>
                     </div>
 
+                    <div class="grid-3" style="margin-bottom: 0.85rem;">
+                        <div class="sub-box">
+                            <div class="kpi-label">Static Beginning Note</div>
+                            <div style="font-size: 1.25rem; font-weight: 800; margin-top: 0.2rem;" id="analysis-beg-value">₱0.00</div>
+                            <p class="text-muted" style="font-size: 0.72rem; margin-top: 0.2rem;" id="analysis-beg-label">Noted starting balance for selected month</p>
+                        </div>
+
+                        <div class="sub-box">
+                            <div class="kpi-label">Monthly Net Flow (Credit − Debit)</div>
+                            <div style="font-size: 1.25rem; font-weight: 800; margin-top: 0.2rem;" id="analysis-net-flow">₱0.00</div>
+                            <p class="text-muted" style="font-size: 0.72rem; margin-top: 0.2rem;" id="analysis-flow-detail">Credit: ₱0.00 • Debit: ₱0.00</p>
+                        </div>
+
+                        <div class="sub-box" style="background: var(--emerald-light); border-color: var(--emerald-border);">
+                            <div class="kpi-label text-emerald">Calculated Ending Balance</div>
+                            <div class="text-emerald" style="font-size: 1.25rem; font-weight: 800; margin-top: 0.2rem;" id="analysis-ending-value">₱0.00</div>
+                            <p class="text-muted" style="font-size: 0.72rem; margin-top: 0.2rem;" id="analysis-mom-change">vs Prior Month: —</p>
+                        </div>
+                    </div>
+
+                    <div class="sub-box flex-between" style="background: #f8fafc;">
+                        <div style="font-size: 0.8rem;">
+                            <strong style="display: block;">Monthly Balance Analysis Summary</strong>
+                            <span class="text-muted" id="analysis-insight-text">Record a static beginning balance note for this month to evaluate month-end growth or burn rate.</span>
+                        </div>
+                        <span class="badge badge-neutral" id="analysis-variance-badge">Actual End: Not Recorded</span>
+                    </div>
+                </div>
+
+                <!-- Category Breakdown & Recent Ledger -->
+                <div class="grid-2">
                     <div class="card">
-                        <div class="flex-between" style="margin-bottom: 0.85rem;">
-                            <h3 style="font-weight: 700; font-size: 0.96rem;">Recent Ledger Activity</h3>
-                            <button onclick="switchTab('transactions')" class="text-emerald" style="font-size: 0.78rem; font-weight: 700;">Full Ledger →</button>
+                        <div class="flex-between" style="margin-bottom: 0.9rem;">
+                            <h2 style="font-size: 0.95rem; font-weight: 800;">Debit (Loss) Breakdown by Category</h2>
+                            <span class="text-muted" style="font-size: 0.76rem; font-weight: 600;" id="breakdown-total-label">Total: ₱0.00</span>
+                        </div>
+                        <div id="category-breakdown-list" style="display: flex; flex-direction: column; gap: 0.8rem;"></div>
+                    </div>
+
+                    <div class="card" style="padding: 0; overflow: hidden;">
+                        <div class="flex-between" style="padding: 1rem 1.15rem; border-bottom: 1px solid var(--border-color);">
+                            <h2 style="font-size: 0.95rem; font-weight: 800;">Recent Ledger Activity</h2>
+                            <button type="button" onclick="switchTab('transactions')" class="text-emerald" style="font-size: 0.78rem; font-weight: 700;">View Full Ledger →</button>
                         </div>
                         <div class="table-wrap">
                             <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Details</th>
+                                        <th>Category</th>
+                                        <th style="text-align: right;">Amount</th>
+                                    </tr>
+                                </thead>
                                 <tbody id="recent-transactions-body"></tbody>
                             </table>
                         </div>
                     </div>
                 </div>
 
-                <!-- Banks & Cards Quick Snapshot -->
+                <!-- Cash & Banks Snapshot + Credit Cards Snapshot -->
                 <div class="grid-2">
                     <div class="card">
                         <div class="flex-between" style="margin-bottom: 0.85rem;">
-                            <h3 style="font-weight: 700; font-size: 0.96rem;">Cash on Hand & Debit Banks</h3>
-                            <div class="flex-row">
-                                <button onclick="openCashOnHandModal()" class="text-emerald" style="font-size: 0.78rem; font-weight: 700;">✎ Cash</button>
-                                <span class="text-muted">•</span>
-                                <button onclick="openDebitModal()" class="text-sky" style="font-size: 0.78rem; font-weight: 700;">+ Add Bank</button>
-                            </div>
+                            <h2 style="font-size: 0.95rem; font-weight: 800;">Cash on Hand & Debit Banks</h2>
+                            <button type="button" onclick="openDebitModal()" class="text-sky" style="font-size: 0.78rem; font-weight: 700;">+ Add Debit Bank</button>
                         </div>
-                        <div id="overview-debit-list" style="display: flex; flex-direction: column; gap: 0.6rem;"></div>
+                        <div id="overview-debit-list" style="display: flex; flex-direction: column; gap: 0.55rem;"></div>
                     </div>
 
                     <div class="card">
                         <div class="flex-between" style="margin-bottom: 0.85rem;">
-                            <h3 style="font-weight: 700; font-size: 0.96rem;">Credit Card Installments</h3>
-                            <button onclick="openCreditCardModal()" class="text-amber" style="font-size: 0.78rem; font-weight: 700;">+ Add Card</button>
+                            <h2 style="font-size: 0.95rem; font-weight: 800;">Credit Card Installments Snapshot</h2>
+                            <button type="button" onclick="openCreditCardModal()" class="text-amber" style="font-size: 0.78rem; font-weight: 700;">+ Add Credit Card</button>
                         </div>
-                        <div id="overview-credit-list" style="display: flex; flex-direction: column; gap: 0.6rem;"></div>
+                        <div id="overview-credit-list" style="display: flex; flex-direction: column; gap: 0.55rem;"></div>
                     </div>
                 </div>
             </section>
 
-            <!-- =============================================================
-                 TAB 2: TRANSACTION LEDGER
-            ============================================================== -->
-            <section id="tab-transactions" class="hidden fade-in" style="display: flex; flex-direction: column; gap: 1.1rem;">
+            <!-- ==================== TAB 2: LEDGER ==================== -->
+            <section id="tab-transactions" class="hidden fade-in" style="display: flex; flex-direction: column; gap: 1rem;">
                 <div class="flex-between">
                     <div>
-                        <h2 style="font-size: 1.25rem; font-weight: 800;">Transaction Ledger</h2>
-                        <p class="text-muted" style="font-size: 0.82rem;">Record, filter, edit, or delete Debit (Loss), Credit (Gain), and Transfer entries.</p>
+                        <h1 style="font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em;">Transaction Ledger</h1>
+                        <p class="text-muted" style="font-size: 0.82rem;">Filter and audit every Credit (Gain), Debit (Loss), and Transfer entry in PHP (₱).</p>
                     </div>
                     <div class="flex-row">
-                        <button onclick="openCategoriesModal()" class="btn btn-outline btn-sm">Manage Categories</button>
-                        <button onclick="openTransactionModal()" class="btn btn-primary btn-sm">+ New Transaction</button>
+                        <button type="button" onclick="openCategoriesModal()" class="btn btn-outline btn-sm">Categories</button>
+                        <button type="button" onclick="openTransactionModal()" class="btn btn-primary btn-sm">+ Add Entry</button>
                     </div>
                 </div>
 
                 <!-- Filters -->
-                <div class="card filter-grid">
-                    <input type="text" id="filter-search" placeholder="Search description, category, bank...">
-                    <select id="filter-type">
-                        <option value="ALL">All Types</option>
-                        <option value="DEBIT">Debit / Loss (-)</option>
-                        <option value="CREDIT">Credit / Gain (+)</option>
-                        <option value="TRANSFER">Account Transfer</option>
-                    </select>
-                    <select id="filter-category">
-                        <option value="ALL">All Categories</option>
-                    </select>
-                    <select id="filter-account">
-                        <option value="ALL">All Banks / Accounts</option>
-                    </select>
-                    <select id="filter-month">
-                        <option value="ALL">All Months</option>
-                    </select>
-                    <button id="reset-filters-btn" class="btn btn-ghost btn-sm">Reset</button>
+                <div class="card" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    <div class="grid-3">
+                        <input type="text" id="filter-search" placeholder="Search notes, category, Cash on Hand, bank...">
+                        <select id="filter-type">
+                            <option value="ALL">All Flows (Credit, Debit & Transfer)</option>
+                            <option value="CREDIT">Credit (Gain +)</option>
+                            <option value="DEBIT">Debit (Loss -)</option>
+                            <option value="TRANSFER">Account Transfer (⇄)</option>
+                        </select>
+                        <select id="filter-category">
+                            <option value="ALL">All Categories</option>
+                        </select>
+                    </div>
+                    <div class="grid-3">
+                        <select id="filter-account">
+                            <option value="ALL">All Wallets & Banks</option>
+                        </select>
+                        <select id="filter-month">
+                            <option value="ALL">All Months</option>
+                        </select>
+                        <button type="button" id="reset-filters-btn" class="btn btn-ghost">Reset Filters</button>
+                    </div>
+
+                    <div style="border-top: 1px solid #f1f5f9; padding-top: 0.65rem;" class="flex-between">
+                        <div class="flex-row" style="font-size: 0.78rem;">
+                            <span>Credit (Gain): <strong class="text-emerald" id="filtered-credit-total">₱0.00</strong></span>
+                            <span>•</span>
+                            <span>Debit (Loss): <strong class="text-rose" id="filtered-debit-total">₱0.00</strong></span>
+                        </div>
+                        <div style="font-size: 0.82rem; font-weight: 700;">
+                            Net Flow: <span id="filtered-net-total">₱0.00</span>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Filtered Summary -->
-                <div class="grid-3">
-                    <div class="sub-box flex-between" style="background: var(--emerald-light); border-color: var(--emerald-border);">
-                        <span style="font-size: 0.78rem; font-weight: 700; color: var(--emerald-dark);">Filtered Credit (Gain)</span>
-                        <strong id="filtered-credit-total" class="text-emerald">₱0.00</strong>
-                    </div>
-                    <div class="sub-box flex-between" style="background: var(--rose-light); border-color: var(--rose-border);">
-                        <span style="font-size: 0.78rem; font-weight: 700; color: var(--rose-dark);">Filtered Debit (Loss)</span>
-                        <strong id="filtered-debit-total" class="text-rose">₱0.00</strong>
-                    </div>
-                    <div class="sub-box flex-between">
-                        <span style="font-size: 0.78rem; font-weight: 700; color: var(--text-secondary);">Filtered Net Flow</span>
-                        <strong id="filtered-net-total">₱0.00</strong>
-                    </div>
-                </div>
-
-                <!-- Ledger Table (Desktop) + Card List (Mobile) -->
+                <!-- Responsive Ledger Container -->
                 <div class="card" style="padding: 0; overflow: hidden;">
-                    <div class="desktop-only-table table-wrap">
+                    <!-- Desktop Table -->
+                    <div class="table-wrap desktop-only-table">
                         <table class="data-table">
                             <thead>
                                 <tr>
                                     <th>Date</th>
-                                    <th>Type</th>
+                                    <th>Flow</th>
                                     <th>Category</th>
-                                    <th>Description</th>
-                                    <th>Account / Transfer</th>
+                                    <th>Description / Notes</th>
+                                    <th>Account</th>
                                     <th style="text-align: right;">Amount (₱)</th>
                                     <th style="text-align: center;">Actions</th>
                                 </tr>
@@ -1299,85 +1264,77 @@
                         </table>
                     </div>
 
-                    <div id="transactions-mobile-list" class="mobile-tx-list"></div>
+                    <!-- Mobile Stacked List -->
+                    <div id="transactions-mobile-list" class="mobile-only-list"></div>
 
                     <div id="transactions-empty-state" class="hidden" style="padding: 2.5rem 1rem; text-align: center;">
-                        <p class="text-muted" style="font-size: 0.9rem;">No transactions match your current filters.</p>
-                        <button onclick="openTransactionModal()" class="text-emerald" style="font-weight: 700; font-size: 0.85rem; margin-top: 0.4rem;">+ Record your first entry</button>
+                        <p class="text-muted" style="font-size: 0.88rem; margin-bottom: 0.75rem;">No transactions match your current filter.</p>
+                        <button type="button" onclick="openTransactionModal()" class="btn btn-primary btn-sm">+ Record Transaction</button>
                     </div>
                 </div>
             </section>
 
-            <!-- =============================================================
-                 TAB 3: BANKS & CREDIT CARDS
-            ============================================================== -->
+            <!-- ==================== TAB 3: BANKS & CREDIT CARDS ==================== -->
             <section id="tab-banks" class="hidden fade-in" style="display: flex; flex-direction: column; gap: 1.5rem;">
-                <!-- Cash on Hand Wallet Card -->
-                <div class="card" style="border-color: var(--emerald-border); background: linear-gradient(135deg, #ffffff 0%, #ecfdf5 100%);">
+                <!-- Cash on Hand Wallet Banner -->
+                <div class="card" style="border-color: var(--emerald-border); background: linear-gradient(135deg, #ecfdf5 0%, #ffffff 100%);">
                     <div class="flex-between">
                         <div>
-                            <div style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--emerald-dark);">
-                                Physical Wallet
-                            </div>
-                            <h2 style="font-size: 1.18rem; font-weight: 800; margin-top: 0.1rem;">Cash on Hand</h2>
-                            <p class="text-muted" style="font-size: 0.8rem;">Track physical bills and coins. Automatically updates on Cash transactions & ATM transfers when Auto-Sync is ON.</p>
+                            <span class="kpi-label text-emerald">Physical Wallet</span>
+                            <h2 style="font-size: 1.2rem; font-weight: 800; margin-top: 0.15rem;">Cash on Hand (Physical)</h2>
+                            <p class="text-muted" style="font-size: 0.8rem;">Tracks physical bills and coins. Automatically updates when selected in Credit, Debit, or Bank ↔ Cash Transfers.</p>
                         </div>
-                        <div class="flex-row" style="gap: 0.85rem;">
-                            <div style="text-align: right;">
-                                <span style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); display: block;">Available Cash</span>
-                                <strong id="banks-tab-cash-balance" class="text-emerald" style="font-size: 1.35rem; font-weight: 800;">₱0.00</strong>
+                        <div style="text-align: right;">
+                            <div style="font-size: 1.45rem; font-weight: 800;" class="text-emerald" id="banks-tab-cash-balance">₱0.00</div>
+                            <div class="flex-row" style="justify-content: flex-end; margin-top: 0.45rem;">
+                                <button type="button" onclick="openCashOnHandModal()" class="btn btn-outline btn-sm">✎ Edit Cash</button>
+                                <button type="button" onclick="openTransactionModal(); setTransactionFlowUI('TRANSFER');" class="btn btn-primary btn-sm">⇄ Cash ↔ Bank</button>
                             </div>
-                            <button onclick="openCashOnHandModal()" class="btn btn-primary btn-sm">✎ Edit Cash</button>
                         </div>
                     </div>
                 </div>
 
                 <!-- Debit Banks -->
-                <div style="display: flex; flex-direction: column; gap: 0.95rem;">
+                <div style="display: flex; flex-direction: column; gap: 0.85rem;">
                     <div class="flex-between">
                         <div>
-                            <h2 style="font-size: 1.2rem; font-weight: 800;">Debit Banks & Digital Wallets</h2>
-                            <p class="text-muted" style="font-size: 0.82rem;">Declare bank names (e.g., BDO, BPI, UnionBank, GCash, Maya) and balances.</p>
+                            <h2 style="font-size: 1.25rem; font-weight: 800;">Debit Banks & Digital Wallets</h2>
+                            <p class="text-muted" style="font-size: 0.82rem;">Track savings accounts, payroll cards, GCash, Maya, SeaBank & more.</p>
                         </div>
-                        <button onclick="openDebitModal()" class="btn btn-sky btn-sm">+ Add Debit Bank</button>
+                        <button type="button" onclick="openDebitModal()" class="btn btn-sky btn-sm">+ Add Debit Bank</button>
                     </div>
                     <div id="debit-banks-grid" class="grid-3"></div>
                 </div>
 
                 <!-- Credit Cards & Installments -->
-                <div style="display: flex; flex-direction: column; gap: 0.95rem;">
+                <div style="display: flex; flex-direction: column; gap: 0.85rem;">
                     <div class="flex-between">
                         <div>
-                            <h2 style="font-size: 1.2rem; font-weight: 800;">Credit Cards & Installment Plans</h2>
-                            <p class="text-muted" style="font-size: 0.82rem;">Manage credit cards by bank name, track installments, and pay monthly amortizations.</p>
+                            <h2 style="font-size: 1.25rem; font-weight: 800;">Credit Cards & Monthly Installments</h2>
+                            <p class="text-muted" style="font-size: 0.82rem;">Monitor installment amortizations and remaining months.</p>
                         </div>
-                        <button onclick="openCreditCardModal()" class="btn btn-amber btn-sm">+ Add Credit Card</button>
+                        <button type="button" onclick="openCreditCardModal()" class="btn btn-amber btn-sm">+ Add Credit Card</button>
                     </div>
                     <div id="credit-cards-grid" class="grid-2"></div>
                 </div>
             </section>
 
-            <!-- =============================================================
-                 TAB 4: BUDGETS, GOALS & RECURRING
-            ============================================================== -->
+            <!-- ==================== TAB 4: BUDGETS, GOALS & RECURRING ==================== -->
             <section id="tab-planning" class="hidden fade-in" style="display: flex; flex-direction: column; gap: 1.5rem;">
-                <!-- Monthly Budgets -->
+                <!-- Monthly Category Budgets -->
                 <div class="card" style="display: flex; flex-direction: column; gap: 1rem;">
                     <div class="flex-between">
                         <div>
                             <h2 style="font-size: 1.15rem; font-weight: 800;">Monthly Category Budgets</h2>
-                            <p class="text-muted" style="font-size: 0.82rem;">Set monthly spending caps per category and monitor progress.</p>
+                            <p class="text-muted" style="font-size: 0.8rem;">Set monthly Debit (Loss) spending caps per category.</p>
                         </div>
-                        <div class="flex-row">
-                            <label for="budget-month-picker" class="text-muted" style="font-size: 0.78rem; font-weight: 600;">Month:</label>
-                            <select id="budget-month-picker" style="width: auto;"></select>
-                        </div>
+                        <select id="budget-month-picker" style="width: auto; min-width: 9rem;"></select>
                     </div>
 
-                    <form id="set-budget-form" class="grid-3" style="align-items: end;">
-                        <select id="budget-category-select"></select>
-                        <input type="number" id="budget-limit-input" step="0.01" min="1" required placeholder="Monthly limit ₱ (e.g., 8000)">
-                        <button type="submit" class="btn btn-primary">Set Monthly Budget</button>
+                    <form id="set-budget-form" class="grid-3">
+                        <select id="budget-category-select" required></select>
+                        <input type="number" id="budget-limit-input" step="0.01" min="1" required placeholder="Monthly Limit (₱)">
+                        <button type="submit" class="btn btn-primary">Save Category Limit</button>
                     </form>
 
                     <div id="budgets-progress-grid" class="grid-2"></div>
@@ -1387,24 +1344,24 @@
                 <div class="card" style="display: flex; flex-direction: column; gap: 1rem;">
                     <div class="flex-between">
                         <div>
-                            <h2 style="font-size: 1.15rem; font-weight: 800;">Savings Goals / Sinking Funds</h2>
-                            <p class="text-muted" style="font-size: 0.82rem;">Track targets like Emergency Fund, Travel, or upgrades.</p>
+                            <h2 style="font-size: 1.15rem; font-weight: 800;">Savings Goals</h2>
+                            <p class="text-muted" style="font-size: 0.8rem;">Track Emergency Fund, Travel, Gadgets, or Business targets.</p>
                         </div>
-                        <button onclick="openGoalModal()" class="btn btn-indigo btn-sm">+ New Goal</button>
+                        <button type="button" onclick="openGoalModal()" class="btn btn-indigo btn-sm">+ New Goal</button>
                     </div>
                     <div id="goals-grid" class="grid-3"></div>
                 </div>
 
-                <!-- Recurring Bills -->
+                <!-- Recurring Bills & Income -->
                 <div class="card" style="display: flex; flex-direction: column; gap: 1rem;">
                     <div class="flex-between">
                         <div>
-                            <h2 style="font-size: 1.15rem; font-weight: 800;">Recurring Bills & Income</h2>
-                            <p class="text-muted" style="font-size: 0.82rem;">Save monthly bills or salary items and log them with one click.</p>
+                            <h2 style="font-size: 1.15rem; font-weight: 800;">Recurring Bills & Scheduled Income</h2>
+                            <p class="text-muted" style="font-size: 0.8rem;">One-tap logging for monthly salary, rent, internet, and subscriptions.</p>
                         </div>
-                        <button onclick="openRecurringModal()" class="btn btn-amber btn-sm">+ Add Recurring</button>
+                        <button type="button" onclick="openRecurringModal()" class="btn btn-outline btn-sm">+ Add Recurring</button>
                     </div>
-                    <div id="recurring-grid" class="grid-2"></div>
+                    <div id="recurring-grid" class="grid-3"></div>
                 </div>
             </section>
         </main>
@@ -1432,404 +1389,22 @@
 
     <!-- =====================================================================
          MODALS
-    ====================================================================== -->
+    ===================================================================== -->
 
-    <!-- 1. Beginning Balance Modal -->
-    <div id="beginning-balance-modal" class="modal-backdrop hidden">
-        <div class="modal-box">
-            <div class="modal-header">
-                <h3 class="modal-title">Set Beginning Balance</h3>
-                <button onclick="closeModal('beginning-balance-modal')" class="icon-btn">✕</button>
-            </div>
-            <form id="beginning-balance-form" class="modal-body">
-                <p class="text-muted" style="font-size: 0.82rem;">Enter your starting cash/budget baseline in Philippine Pesos (₱).</p>
-                <div>
-                    <label for="input-beginning-balance" class="field-label">Beginning Balance (₱)</label>
-                    <input type="number" id="input-beginning-balance" step="0.01" min="0" required placeholder="0.00" style="font-weight: 800; font-size: 1.05rem;">
-                </div>
-                <div class="modal-footer">
-                    <button type="button" onclick="closeModal('beginning-balance-modal')" class="btn btn-ghost">Cancel</button>
-                    <button type="submit" class="btn btn-indigo">Save Balance</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- 2. Transaction Modal -->
-    <div id="transaction-modal" class="modal-backdrop hidden">
-        <div class="modal-box">
-            <div class="modal-header">
-                <h3 id="tx-modal-title" class="modal-title">Record Transaction</h3>
-                <button onclick="closeModal('transaction-modal')" class="icon-btn">✕</button>
-            </div>
-            <form id="transaction-form" class="modal-body">
-                <input type="hidden" id="tx-id">
-
-                <div>
-                    <label class="field-label">Transaction Type</label>
-                    <div class="flow-selector">
-                        <button type="button" data-flow="DEBIT" class="flow-btn active-debit">− Debit (Loss)</button>
-                        <button type="button" data-flow="CREDIT" class="flow-btn">+ Credit (Gain)</button>
-                        <button type="button" data-flow="TRANSFER" class="flow-btn">⇄ Transfer</button>
-                    </div>
-                    <input type="hidden" id="tx-flow" value="DEBIT">
-                </div>
-
-                <div class="grid-2">
-                    <div>
-                        <label for="tx-amount" class="field-label">Amount (₱)</label>
-                        <input type="number" id="tx-amount" step="0.01" min="0.01" required placeholder="0.00" style="font-weight: 800;">
-                    </div>
-                    <div>
-                        <label for="tx-date" class="field-label">Date</label>
-                        <input type="date" id="tx-date" required>
-                    </div>
-                </div>
-
-                <!-- Standard Category & Account -->
-                <div id="tx-standard-fields" style="display: flex; flex-direction: column; gap: 0.75rem;">
-                    <div>
-                        <label for="tx-category" class="field-label">Category</label>
-                        <select id="tx-category"></select>
-                    </div>
-                    <div id="tx-custom-cat-wrap" class="hidden">
-                        <label for="tx-custom-category" class="field-label">Custom Category Label</label>
-                        <input type="text" id="tx-custom-category" placeholder="e.g., Pet Care, Side Hustle">
-                    </div>
-                    <div>
-                        <label for="tx-account" class="field-label">Account / Wallet</label>
-                        <select id="tx-account"></select>
-                    </div>
-                </div>
-
-                <!-- Transfer Fields -->
-                <div id="tx-transfer-fields" class="hidden sub-box grid-2" style="background: var(--sky-light); border-color: var(--sky-border);">
-                    <div>
-                        <label for="tx-from-bank" class="field-label" style="color: #0369a1;">From Account (Cash / Bank)</label>
-                        <select id="tx-from-bank"></select>
-                    </div>
-                    <div>
-                        <label for="tx-to-bank" class="field-label" style="color: #0369a1;">To Account (Cash / Bank)</label>
-                        <select id="tx-to-bank"></select>
-                    </div>
-                </div>
-
-                <div>
-                    <label for="tx-description" class="field-label">Description / Notes <span class="text-muted" style="font-weight: 400;">(Optional)</span></label>
-                    <input type="text" id="tx-description" placeholder="Optional note (e.g., Meralco bill, Grab, ATM Withdrawal)">
-                </div>
-
-                <div class="modal-footer">
-                    <button type="button" onclick="closeModal('transaction-modal')" class="btn btn-ghost">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Save Entry</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- 3. Debit Bank Modal -->
-    <div id="debit-bank-modal" class="modal-backdrop hidden">
-        <div class="modal-box">
-            <div class="modal-header">
-                <h3 id="debit-modal-title" class="modal-title">Add Debit Bank / Wallet</h3>
-                <button onclick="closeModal('debit-bank-modal')" class="icon-btn">✕</button>
-            </div>
-            <form id="debit-bank-form" class="modal-body">
-                <input type="hidden" id="debit-bank-id">
-                <div>
-                    <label for="debit-bank-name" class="field-label">Bank or E-Wallet Name</label>
-                    <input type="text" id="debit-bank-name" required placeholder="e.g., BDO, BPI, UnionBank, GCash, Maya">
-                </div>
-                <div>
-                    <label for="debit-bank-label" class="field-label">Account Label</label>
-                    <input type="text" id="debit-bank-label" required placeholder="e.g., Payroll, Savings, E-Wallet">
-                </div>
-                <div>
-                    <label for="debit-bank-balance" class="field-label">Current Balance (₱)</label>
-                    <input type="number" id="debit-bank-balance" step="0.01" min="0" required placeholder="0.00" style="font-weight: 800;">
-                </div>
-                <div class="modal-footer">
-                    <button type="button" onclick="closeModal('debit-bank-modal')" class="btn btn-ghost">Cancel</button>
-                    <button type="submit" class="btn btn-sky">Save Account</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- 4. Credit Card & Installments Modal -->
-    <div id="credit-card-modal" class="modal-backdrop hidden">
-        <div class="modal-box" style="max-width: 34rem;">
-            <div class="modal-header">
-                <h3 id="cc-modal-title" class="modal-title">Add Credit Card & Installments</h3>
-                <button onclick="closeModal('credit-card-modal')" class="icon-btn">✕</button>
-            </div>
-            <form id="credit-card-form" class="modal-body">
-                <input type="hidden" id="cc-id">
-                <div class="grid-2">
-                    <div>
-                        <label for="cc-bank-name" class="field-label">Credit Card / Bank Name</label>
-                        <input type="text" id="cc-bank-name" required placeholder="e.g., BPI Rewards, BDO Visa">
-                    </div>
-                    <div>
-                        <label for="cc-limit" class="field-label">Credit Limit (₱) <span class="text-muted">(Optional)</span></label>
-                        <input type="number" id="cc-limit" step="0.01" min="0" placeholder="0.00">
-                    </div>
-                </div>
-
-                <div style="border-top: 1px solid #f1f5f9; padding-top: 0.75rem;">
-                    <div class="flex-between" style="margin-bottom: 0.5rem;">
-                        <label class="field-label" style="margin: 0;">Installment Items</label>
-                        <button type="button" id="add-installment-row-btn" class="text-amber" style="font-size: 0.78rem; font-weight: 700;">+ Add Installment</button>
-                    </div>
-                    <div id="installment-rows-container" style="display: flex; flex-direction: column; gap: 0.55rem;"></div>
-                </div>
-
-                <div class="modal-footer">
-                    <button type="button" onclick="closeModal('credit-card-modal')" class="btn btn-ghost">Cancel</button>
-                    <button type="submit" class="btn btn-amber">Save Credit Card</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- 5. Pay Installment Modal -->
-    <div id="pay-installment-modal" class="modal-backdrop hidden">
-        <div class="modal-box">
-            <div class="modal-header">
-                <h3 class="modal-title">Pay Monthly Amortization</h3>
-                <button onclick="closeModal('pay-installment-modal')" class="icon-btn">✕</button>
-            </div>
-            <form id="pay-installment-form" class="modal-body">
-                <input type="hidden" id="pay-cc-id">
-                <input type="hidden" id="pay-inst-id">
-
-                <div class="sub-box" style="background: var(--amber-light); border-color: var(--amber-border);">
-                    <div id="pay-inst-summary" style="font-weight: 700; font-size: 0.9rem;"></div>
-                    <div id="pay-inst-amount-display" class="text-amber" style="font-weight: 800; font-size: 1.2rem; margin-top: 0.25rem;"></div>
-                </div>
-
-                <div>
-                    <label for="pay-source-bank" class="field-label">Deduct Payment From (Cash / Debit Bank)</label>
-                    <select id="pay-source-bank"></select>
-                </div>
-
-                <div class="modal-footer">
-                    <button type="button" onclick="closeModal('pay-installment-modal')" class="btn btn-ghost">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Confirm Payment</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- 6. Change Password Modal -->
-    <div id="change-password-modal" class="modal-backdrop hidden">
-        <div class="modal-box">
-            <div class="modal-header">
-                <h3 class="modal-title">Change Login Credentials</h3>
-                <button onclick="closeModal('change-password-modal')" class="icon-btn">✕</button>
-            </div>
-            <form id="change-password-form" class="modal-body">
-                <div id="pw-change-error" class="error-banner hidden"></div>
-                <div>
-                    <label for="cp-current" class="field-label">Current Password</label>
-                    <input type="password" id="cp-current" required>
-                </div>
-                <div>
-                    <label for="cp-username" class="field-label">Username</label>
-                    <input type="text" id="cp-username" required>
-                </div>
-                <div>
-                    <label for="cp-new" class="field-label">New Password (min 4 chars)</label>
-                    <input type="password" id="cp-new" minlength="4" required>
-                </div>
-                <div>
-                    <label for="cp-confirm" class="field-label">Confirm New Password</label>
-                    <input type="password" id="cp-confirm" minlength="4" required>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" onclick="closeModal('change-password-modal')" class="btn btn-ghost">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Update Credentials</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- 7. Manage Categories Modal -->
-    <div id="categories-modal" class="modal-backdrop hidden">
-        <div class="modal-box">
-            <div class="modal-header">
-                <h3 class="modal-title">Manage Categories / Tags</h3>
-                <button onclick="closeModal('categories-modal')" class="icon-btn">✕</button>
-            </div>
-            <div class="modal-body">
-                <form id="add-category-form" style="display: flex; gap: 0.45rem;">
-                    <input type="text" id="new-category-name" required placeholder="New category name (e.g., Remittance)">
-                    <button type="submit" class="btn btn-primary btn-sm">Add</button>
-                </form>
-                <div id="categories-list-container" style="display: flex; flex-wrap: wrap; gap: 0.45rem;"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 8. Backup & Restore Modal (Load Sample Data removed; Clear All (₱0) retained) -->
-    <div id="backup-restore-modal" class="modal-backdrop hidden">
-        <div class="modal-box">
-            <div class="modal-header">
-                <h3 class="modal-title">Offline Backup & Restore</h3>
-                <button onclick="closeModal('backup-restore-modal')" class="icon-btn">✕</button>
-            </div>
-            <div class="modal-body">
-                <div class="sub-box">
-                    <div class="flex-between">
-                        <strong style="font-size: 0.85rem;">Export JSON Backup</strong>
-                        <span id="modal-last-backup-label" class="badge badge-neutral">Last backup: Never</span>
-                    </div>
-                    <p class="text-muted" style="font-size: 0.78rem; margin: 0.25rem 0 0.65rem;">Download all balances, cash on hand, banks, credit installments & transactions.</p>
-                    <button id="export-json-btn" class="btn btn-primary btn-sm" style="width: 100%;">Download JSON Backup</button>
-                </div>
-
-                <div class="sub-box">
-                    <strong style="font-size: 0.85rem; display: block;">Restore from Backup File</strong>
-                    <p class="text-muted" style="font-size: 0.78rem; margin: 0.25rem 0 0.65rem;">Select a previously exported <code>.json</code> file.</p>
-                    <input type="file" id="import-json-input" accept=".json,application/json">
-                </div>
-
-                <div class="flex-between" style="border-top: 1px solid #f1f5f9; padding-top: 0.65rem;">
-                    <span class="text-muted" style="font-size: 0.78rem;">Reset all balances and entries to zero:</span>
-                    <button type="button" id="modal-clear-empty-btn" class="btn btn-rose-soft btn-sm">Clear All (₱0)</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 9. Goal Modal -->
-    <div id="goal-modal" class="modal-backdrop hidden">
-        <div class="modal-box">
-            <div class="modal-header">
-                <h3 id="goal-modal-title" class="modal-title">Savings Goal</h3>
-                <button onclick="closeModal('goal-modal')" class="icon-btn">✕</button>
-            </div>
-            <form id="goal-form" class="modal-body">
-                <input type="hidden" id="goal-id">
-                <div>
-                    <label for="goal-name" class="field-label">Goal Name</label>
-                    <input type="text" id="goal-name" required placeholder="e.g., Emergency Fund, Cebu Trip">
-                </div>
-                <div class="grid-2">
-                    <div>
-                        <label for="goal-target" class="field-label">Target Amount (₱)</label>
-                        <input type="number" id="goal-target" step="0.01" min="1" required>
-                    </div>
-                    <div>
-                        <label for="goal-saved" class="field-label">Saved So Far (₱)</label>
-                        <input type="number" id="goal-saved" step="0.01" min="0" required>
-                    </div>
-                </div>
-                <div>
-                    <label for="goal-date" class="field-label">Target Date <span class="text-muted">(Optional)</span></label>
-                    <input type="date" id="goal-date">
-                </div>
-                <div class="modal-footer">
-                    <button type="button" onclick="closeModal('goal-modal')" class="btn btn-ghost">Cancel</button>
-                    <button type="submit" class="btn btn-indigo">Save Goal</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- 10. Adjust Goal Modal -->
-    <div id="adjust-goal-modal" class="modal-backdrop hidden">
-        <div class="modal-box" style="max-width: 24rem;">
-            <div class="modal-header">
-                <h3 id="adjust-goal-title" class="modal-title">Update Goal</h3>
-                <button onclick="closeModal('adjust-goal-modal')" class="icon-btn">✕</button>
-            </div>
-            <form id="adjust-goal-form" class="modal-body">
-                <input type="hidden" id="adjust-goal-id">
-                <input type="hidden" id="adjust-goal-mode">
-                <div>
-                    <label for="adjust-goal-amount" class="field-label">Amount (₱)</label>
-                    <input type="number" id="adjust-goal-amount" step="0.01" min="0.01" required style="font-weight: 800;">
-                </div>
-                <div class="modal-footer">
-                    <button type="button" onclick="closeModal('adjust-goal-modal')" class="btn btn-ghost">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Confirm</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- 11. Recurring Modal -->
-    <div id="recurring-modal" class="modal-backdrop hidden">
-        <div class="modal-box">
-            <div class="modal-header">
-                <h3 class="modal-title">Add Recurring Bill / Income</h3>
-                <button onclick="closeModal('recurring-modal')" class="icon-btn">✕</button>
-            </div>
-            <form id="recurring-form" class="modal-body">
-                <div>
-                    <label for="rec-title" class="field-label">Title</label>
-                    <input type="text" id="rec-title" required placeholder="e.g., Internet Bill, Monthly Salary">
-                </div>
-                <div class="grid-2">
-                    <div>
-                        <label for="rec-flow" class="field-label">Type</label>
-                        <select id="rec-flow">
-                            <option value="DEBIT">Debit / Expense (-)</option>
-                            <option value="CREDIT">Credit / Income (+)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="rec-amount" class="field-label">Amount (₱)</label>
-                        <input type="number" id="rec-amount" step="0.01" min="0.01" required>
-                    </div>
-                </div>
-                <div class="grid-2">
-                    <div>
-                        <label for="rec-category" class="field-label">Category</label>
-                        <select id="rec-category"></select>
-                    </div>
-                    <div>
-                        <label for="rec-day" class="field-label">Due Day (1–31)</label>
-                        <input type="number" id="rec-day" min="1" max="31" value="15" required>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" onclick="closeModal('recurring-modal')" class="btn btn-ghost">Cancel</button>
-                    <button type="submit" class="btn btn-amber">Save Item</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- 12. Confirmation Modal -->
-    <div id="confirm-modal" class="modal-backdrop hidden" style="z-index: 80;">
-        <div class="modal-box" style="max-width: 25rem;">
-            <div class="modal-header">
-                <h3 id="confirm-modal-title" class="modal-title">Confirm Action</h3>
-                <button onclick="closeModal('confirm-modal')" class="icon-btn">✕</button>
-            </div>
-            <div class="modal-body">
-                <p id="confirm-modal-message" style="font-size: 0.86rem; color: var(--text-secondary);"></p>
-                <div id="confirm-modal-actions" class="modal-footer"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 13. Cash on Hand Modal -->
+    <!-- Modal: Cash on Hand -->
     <div id="cash-on-hand-modal" class="modal-backdrop hidden">
         <div class="modal-box">
             <div class="modal-header">
-                <h3 class="modal-title">Set Cash on Hand Balance</h3>
-                <button onclick="closeModal('cash-on-hand-modal')" class="icon-btn">✕</button>
+                <h3 style="font-weight: 800; font-size: 1rem;">Edit Cash on Hand (Physical)</h3>
+                <button type="button" onclick="closeModal('cash-on-hand-modal')" class="icon-btn">✕</button>
             </div>
             <form id="cash-on-hand-form" class="modal-body">
-                <p class="text-muted" style="font-size: 0.82rem;">Enter your current physical cash balance (bills & coins) in Philippine Pesos (₱).</p>
+                <p class="text-muted" style="font-size: 0.82rem;">Enter your current physical cash (bills & coins) in PHP (₱). When Auto-Sync is ON, cash transactions and transfers automatically adjust this wallet.</p>
                 <div>
-                    <label for="input-cash-on-hand" class="field-label">Cash on Hand (₱)</label>
-                    <input type="number" id="input-cash-on-hand" step="0.01" min="0" required placeholder="0.00" style="font-weight: 800; font-size: 1.05rem;">
+                    <label class="field-label" for="input-cash-on-hand">Cash on Hand Amount (₱)</label>
+                    <input type="number" id="input-cash-on-hand" step="0.01" min="0" required placeholder="0.00">
                 </div>
-                <div class="modal-footer">
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
                     <button type="button" onclick="closeModal('cash-on-hand-modal')" class="btn btn-ghost">Cancel</button>
                     <button type="submit" class="btn btn-primary">Save Cash Balance</button>
                 </div>
@@ -1837,95 +1412,450 @@
         </div>
     </div>
 
-    <!-- 14. Monthly Beginning / Actual Ending Note Modal -->
-    <div id="monthly-balance-note-modal" class="modal-backdrop hidden">
-        <div class="modal-box">
-            <div class="modal-header">
-                <h3 id="monthly-note-modal-title" class="modal-title">Monthly Balance Note</h3>
-                <button onclick="closeModal('monthly-balance-note-modal')" class="icon-btn">✕</button>
-            </div>
-            <form id="monthly-balance-note-form" class="modal-body">
-                <input type="hidden" id="monthly-note-kind">
-                <input type="hidden" id="monthly-note-ym">
-                <p id="monthly-note-desc" class="text-muted" style="font-size: 0.82rem;"></p>
-                <div>
-                    <label id="monthly-note-input-label" for="input-monthly-note-amount" class="field-label">Amount (₱)</label>
-                    <input type="number" id="input-monthly-note-amount" step="0.01" min="0" required placeholder="0.00" style="font-weight: 800; font-size: 1.05rem;">
-                </div>
-                <div class="modal-footer">
-                    <button type="button" onclick="closeModal('monthly-balance-note-modal')" class="btn btn-ghost">Cancel</button>
-                    <button type="submit" class="btn btn-indigo">Save Note</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- 15. Daily End-of-Day Declaration Modal -->
+    <!-- Modal: Daily End-of-Day Declaration & Reconciliation -->
     <div id="eod-declare-modal" class="modal-backdrop hidden">
         <div class="modal-box">
             <div class="modal-header">
-                <h3 id="eod-modal-title" class="modal-title">Declare End-of-Day Balance</h3>
-                <button onclick="closeModal('eod-declare-modal')" class="icon-btn">✕</button>
+                <h3 style="font-weight: 800; font-size: 1rem;" id="eod-modal-title">End-of-Day Balance Check</h3>
+                <button type="button" onclick="closeModal('eod-declare-modal')" class="icon-btn">✕</button>
             </div>
             <form id="eod-declare-form" class="modal-body">
                 <input type="hidden" id="eod-declare-date">
-                <div class="sub-box" style="background: #f0f9ff; border-color: #bae6fd; font-size: 0.8rem;">
+                <p class="text-muted" style="font-size: 0.82rem;">Enter the actual total money you have left at the end of the day. PesoTrack will compare it against your beginning balance plus today's Credit & Debit entries, and carry this balance forward as tomorrow's beginning balance.</p>
+
+                <div class="sub-box" style="display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.8rem;">
                     <div class="flex-between">
                         <span class="text-muted">Day Beginning Balance:</span>
                         <strong id="eod-modal-beg">₱0.00</strong>
                     </div>
-                    <div class="flex-between" style="margin-top: 0.2rem;">
-                        <span class="text-muted">Day Net Flow (Credit − Debit):</span>
+                    <div class="flex-between">
+                        <span class="text-muted">Today's Ledger Net Flow:</span>
                         <strong id="eod-modal-flow">₱0.00</strong>
                     </div>
-                    <div class="flex-between" style="margin-top: 0.35rem; padding-top: 0.35rem; border-top: 1px solid #bae6fd;">
-                        <span style="color: #0369a1; font-weight: 700;">Expected Ending From Ledger:</span>
-                        <strong id="eod-modal-expected" class="text-sky">₱0.00</strong>
+                    <div class="flex-between" style="border-top: 1px solid var(--border-color); padding-top: 0.3rem; margin-top: 0.1rem;">
+                        <span>Expected Ending Balance:</span>
+                        <strong class="text-sky" id="eod-modal-expected">₱0.00</strong>
                     </div>
                 </div>
+
                 <div>
-                    <label for="input-eod-actual-left" class="field-label">Actual Money Left at End of Day (₱)</label>
-                    <input type="number" id="input-eod-actual-left" step="0.01" min="0" required placeholder="0.00" style="font-weight: 800; font-size: 1.05rem;">
-                    <p class="text-muted" style="font-size: 0.74rem; margin-top: 0.25rem;">
-                        If this differs from Expected Ending, PesoTrack flags an imbalance so you can check for missed or mis-entered transactions.
-                    </p>
+                    <label class="field-label" for="input-eod-actual-left">Actual Total Money Left Today (₱)</label>
+                    <input type="number" id="input-eod-actual-left" step="0.01" min="0" required placeholder="0.00">
                 </div>
-                <div class="modal-footer">
-                    <button type="button" id="clear-eod-declaration-btn" class="btn btn-rose-soft btn-sm">Clear Day</button>
-                    <button type="button" onclick="closeModal('eod-declare-modal')" class="btn btn-ghost">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Verify &amp; Save EOD</button>
+
+                <div class="flex-between">
+                    <button type="button" id="clear-eod-declaration-btn" class="btn btn-rose-soft btn-sm">Clear Declaration</button>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button type="button" onclick="closeModal('eod-declare-modal')" class="btn btn-ghost">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Verify & Save</button>
+                    </div>
                 </div>
             </form>
         </div>
     </div>
 
+    <!-- Modal: Static Monthly Beginning / Actual Ending Note -->
+    <div id="monthly-balance-note-modal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 style="font-weight: 800; font-size: 1rem;" id="monthly-note-modal-title">Set Monthly Beginning Note</h3>
+                <button type="button" onclick="closeModal('monthly-balance-note-modal')" class="icon-btn">✕</button>
+            </div>
+            <form id="monthly-balance-note-form" class="modal-body">
+                <input type="hidden" id="monthly-note-kind">
+                <input type="hidden" id="monthly-note-ym">
+                <p class="text-muted" style="font-size: 0.82rem;" id="monthly-note-desc">Record a static starting balance note for this month (for statement analysis only; does not alter live wallet balances).</p>
+                <div>
+                    <label class="field-label" for="input-monthly-note-amount" id="monthly-note-input-label">Amount (₱)</label>
+                    <input type="number" id="input-monthly-note-amount" step="0.01" min="0" required placeholder="0.00">
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+                    <button type="button" onclick="closeModal('monthly-balance-note-modal')" class="btn btn-ghost">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Note</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Transaction Entry (Credit = Gain, Debit = Loss, Transfer) -->
+    <div id="transaction-modal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 style="font-weight: 800; font-size: 1rem;" id="tx-modal-title">Record Transaction</h3>
+                <button type="button" onclick="closeModal('transaction-modal')" class="icon-btn">✕</button>
+            </div>
+            <form id="transaction-form" class="modal-body">
+                <input type="hidden" id="tx-id">
+
+                <div>
+                    <label class="field-label">Transaction Flow</label>
+                    <div class="flow-selector">
+                        <button type="button" class="flow-btn active-debit" data-flow="DEBIT">↓ Debit (Loss)</button>
+                        <button type="button" class="flow-btn" data-flow="CREDIT">↑ Credit (Gain)</button>
+                        <button type="button" class="flow-btn" data-flow="TRANSFER">⇄ Transfer</button>
+                    </div>
+                    <input type="hidden" id="tx-flow" value="DEBIT">
+                </div>
+
+                <div class="grid-2">
+                    <div>
+                        <label class="field-label" for="tx-amount">Amount (₱)</label>
+                        <input type="number" id="tx-amount" step="0.01" min="0.01" required placeholder="0.00">
+                    </div>
+                    <div>
+                        <label class="field-label" for="tx-date">Date</label>
+                        <input type="date" id="tx-date" required>
+                    </div>
+                </div>
+
+                <div id="tx-standard-fields" style="display: flex; flex-direction: column; gap: 0.85rem;">
+                    <div>
+                        <label class="field-label" for="tx-category">Category</label>
+                        <select id="tx-category"></select>
+                    </div>
+                    <div id="tx-custom-cat-wrap" class="hidden">
+                        <label class="field-label" for="tx-custom-category">Custom Category Name</label>
+                        <input type="text" id="tx-custom-category" placeholder="Enter custom category">
+                    </div>
+                    <div>
+                        <label class="field-label" for="tx-account">Cash on Hand / Bank / Card</label>
+                        <select id="tx-account"></select>
+                    </div>
+                </div>
+
+                <div id="tx-transfer-fields" class="hidden" style="display: flex; flex-direction: column; gap: 0.85rem;">
+                    <div class="grid-2">
+                        <div>
+                            <label class="field-label" for="tx-from-bank">From Account</label>
+                            <select id="tx-from-bank"></select>
+                        </div>
+                        <div>
+                            <label class="field-label" for="tx-to-bank">To Account</label>
+                            <select id="tx-to-bank"></select>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="field-label" for="tx-description">Description / Notes <span class="text-muted" style="font-weight: 400;">(Optional)</span></label>
+                    <input type="text" id="tx-description" placeholder="e.g., Groceries, ATM Withdrawal, Salary">
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+                    <button type="button" onclick="closeModal('transaction-modal')" class="btn btn-ghost">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Entry</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Debit Bank -->
+    <div id="debit-bank-modal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 style="font-weight: 800; font-size: 1rem;" id="debit-modal-title">Add Debit Bank</h3>
+                <button type="button" onclick="closeModal('debit-bank-modal')" class="icon-btn">✕</button>
+            </div>
+            <form id="debit-bank-form" class="modal-body">
+                <input type="hidden" id="debit-bank-id">
+                <div>
+                    <label class="field-label" for="debit-bank-name">Bank / E-Wallet Name</label>
+                    <input type="text" id="debit-bank-name" required placeholder="e.g., BDO, BPI, GCash, Maya, SeaBank">
+                </div>
+                <div>
+                    <label class="field-label" for="debit-bank-label">Account Type / Label</label>
+                    <input type="text" id="debit-bank-label" required placeholder="e.g., Savings, Payroll, E-Wallet">
+                </div>
+                <div>
+                    <label class="field-label" for="debit-bank-balance">Current Balance (₱)</label>
+                    <input type="number" id="debit-bank-balance" step="0.01" min="0" required placeholder="0.00">
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+                    <button type="button" onclick="closeModal('debit-bank-modal')" class="btn btn-ghost">Cancel</button>
+                    <button type="submit" class="btn btn-sky">Save Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Credit Card & Installments -->
+    <div id="credit-card-modal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 style="font-weight: 800; font-size: 1rem;" id="cc-modal-title">Add Credit Card & Installments</h3>
+                <button type="button" onclick="closeModal('credit-card-modal')" class="icon-btn">✕</button>
+            </div>
+            <form id="credit-card-form" class="modal-body">
+                <input type="hidden" id="cc-id">
+                <div class="grid-2">
+                    <div>
+                        <label class="field-label" for="cc-bank-name">Credit Card Bank</label>
+                        <input type="text" id="cc-bank-name" required placeholder="e.g., BPI Rewards, Citibank">
+                    </div>
+                    <div>
+                        <label class="field-label" for="cc-limit">Credit Limit (₱)</label>
+                        <input type="number" id="cc-limit" step="0.01" min="0" placeholder="Optional">
+                    </div>
+                </div>
+                <div style="border-top: 1px solid var(--border-color); padding-top: 0.75rem;">
+                    <div class="flex-between" style="margin-bottom: 0.5rem;">
+                        <label class="field-label" style="margin: 0;">Monthly Installment Plans</label>
+                        <button type="button" id="add-installment-row-btn" class="text-amber" style="font-size: 0.76rem; font-weight: 700;">+ Add Installment</button>
+                    </div>
+                    <div id="installment-rows-container" style="display: flex; flex-direction: column; gap: 0.6rem;"></div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+                    <button type="button" onclick="closeModal('credit-card-modal')" class="btn btn-ghost">Cancel</button>
+                    <button type="submit" class="btn btn-amber">Save Credit Card</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Pay Monthly Installment -->
+    <div id="pay-installment-modal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 style="font-weight: 800; font-size: 1rem;">Pay Monthly Amortization</h3>
+                <button type="button" onclick="closeModal('pay-installment-modal')" class="icon-btn">✕</button>
+            </div>
+            <form id="pay-installment-form" class="modal-body">
+                <input type="hidden" id="pay-cc-id">
+                <input type="hidden" id="pay-inst-id">
+                <div class="sub-box" style="background: var(--amber-light); border-color: var(--amber-border);">
+                    <p id="pay-inst-summary" style="font-weight: 700; font-size: 0.85rem; color: #92400e;"></p>
+                    <p id="pay-inst-amount-display" style="font-size: 1.25rem; font-weight: 800; color: var(--amber); margin-top: 0.25rem;"></p>
+                </div>
+                <div>
+                    <label class="field-label" for="pay-source-bank">Pay From Cash / Debit Account</label>
+                    <select id="pay-source-bank"></select>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+                    <button type="button" onclick="closeModal('pay-installment-modal')" class="btn btn-ghost">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Confirm Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Change Password -->
+    <div id="change-password-modal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 style="font-weight: 800; font-size: 1rem;">Change Login Credentials</h3>
+                <button type="button" onclick="closeModal('change-password-modal')" class="icon-btn">✕</button>
+            </div>
+            <form id="change-password-form" class="modal-body">
+                <div id="pw-change-error" class="error-banner hidden"></div>
+                <div>
+                    <label class="field-label" for="cp-current">Current Password</label>
+                    <input type="password" id="cp-current" required>
+                </div>
+                <div>
+                    <label class="field-label" for="cp-username">Username</label>
+                    <input type="text" id="cp-username" required>
+                </div>
+                <div>
+                    <label class="field-label" for="cp-new">New Password</label>
+                    <input type="password" id="cp-new" required minlength="4">
+                </div>
+                <div>
+                    <label class="field-label" for="cp-confirm">Confirm New Password</label>
+                    <input type="password" id="cp-confirm" required minlength="4">
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+                    <button type="button" onclick="closeModal('change-password-modal')" class="btn btn-ghost">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Login</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Manage Categories -->
+    <div id="categories-modal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 style="font-weight: 800; font-size: 1rem;">Manage Categories</h3>
+                <button type="button" onclick="closeModal('categories-modal')" class="icon-btn">✕</button>
+            </div>
+            <div class="modal-body">
+                <form id="add-category-form" style="display: flex; gap: 0.5rem;">
+                    <input type="text" id="new-category-name" required placeholder="New category (e.g., Health, Pets)">
+                    <button type="submit" class="btn btn-primary">Add</button>
+                </form>
+                <div id="categories-list-container" style="display: flex; flex-wrap: wrap; gap: 0.45rem;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Backup & Restore -->
+    <div id="backup-restore-modal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 style="font-weight: 800; font-size: 1rem;">Offline Backup & Restore</h3>
+                <button type="button" onclick="closeModal('backup-restore-modal')" class="icon-btn">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="sub-box" style="background: var(--sky-light); border-color: var(--sky-border);">
+                    <div class="flex-between" style="margin-bottom: 0.35rem;">
+                        <strong style="font-size: 0.85rem; color: #0369a1;">Export JSON Backup</strong>
+                        <span id="modal-last-backup-label" class="badge badge-neutral">Last backup: Never</span>
+                    </div>
+                    <p class="text-muted" style="font-size: 0.78rem; margin-bottom: 0.65rem;">Download a portable backup file of your PesoTrack data.</p>
+                    <button type="button" id="export-json-btn" class="btn btn-sky btn-sm" style="width: 100%;">Download JSON Backup</button>
+                </div>
+                <div class="sub-box">
+                    <strong style="font-size: 0.85rem; display: block; margin-bottom: 0.3rem;">Restore from Backup File</strong>
+                    <input type="file" id="import-json-input" accept=".json,application/json" style="font-size: 0.8rem;">
+                </div>
+                <div class="sub-box" style="background: var(--rose-light); border-color: var(--rose-border);">
+                    <strong style="font-size: 0.85rem; color: var(--rose-dark); display: block; margin-bottom: 0.35rem;">Clear All Data (Start at ₱0)</strong>
+                    <button type="button" id="modal-clear-empty-btn" class="btn btn-rose-soft btn-sm" style="width: 100%;">Reset Everything to ₱0</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Savings Goal -->
+    <div id="goal-modal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 style="font-weight: 800; font-size: 1rem;" id="goal-modal-title">New Savings Goal</h3>
+                <button type="button" onclick="closeModal('goal-modal')" class="icon-btn">✕</button>
+            </div>
+            <form id="goal-form" class="modal-body">
+                <input type="hidden" id="goal-id">
+                <div>
+                    <label class="field-label" for="goal-name">Goal Name</label>
+                    <input type="text" id="goal-name" required placeholder="e.g., Emergency Fund, Japan Trip">
+                </div>
+                <div class="grid-2">
+                    <div>
+                        <label class="field-label" for="goal-target">Target Amount (₱)</label>
+                        <input type="number" id="goal-target" step="0.01" min="1" required placeholder="100000">
+                    </div>
+                    <div>
+                        <label class="field-label" for="goal-saved">Saved So Far (₱)</label>
+                        <input type="number" id="goal-saved" step="0.01" min="0" value="0">
+                    </div>
+                </div>
+                <div>
+                    <label class="field-label" for="goal-date">Target Date (Optional)</label>
+                    <input type="date" id="goal-date">
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+                    <button type="button" onclick="closeModal('goal-modal')" class="btn btn-ghost">Cancel</button>
+                    <button type="submit" class="btn btn-indigo">Save Goal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Adjust Goal Progress -->
+    <div id="adjust-goal-modal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 style="font-weight: 800; font-size: 1rem;" id="adjust-goal-title">Update Goal</h3>
+                <button type="button" onclick="closeModal('adjust-goal-modal')" class="icon-btn">✕</button>
+            </div>
+            <form id="adjust-goal-form" class="modal-body">
+                <input type="hidden" id="adjust-goal-id">
+                <input type="hidden" id="adjust-goal-mode">
+                <div>
+                    <label class="field-label" for="adjust-goal-amount">Amount (₱)</label>
+                    <input type="number" id="adjust-goal-amount" step="0.01" min="0.01" required placeholder="0.00">
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+                    <button type="button" onclick="closeModal('adjust-goal-modal')" class="btn btn-ghost">Cancel</button>
+                    <button type="submit" class="btn btn-indigo">Apply</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Recurring Item -->
+    <div id="recurring-modal" class="modal-backdrop hidden">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 style="font-weight: 800; font-size: 1rem;">Add Recurring Bill / Income</h3>
+                <button type="button" onclick="closeModal('recurring-modal')" class="icon-btn">✕</button>
+            </div>
+            <form id="recurring-form" class="modal-body">
+                <div>
+                    <label class="field-label" for="rec-title">Title</label>
+                    <input type="text" id="rec-title" required placeholder="e.g., PLDT Fiber, Monthly Salary">
+                </div>
+                <div class="grid-2">
+                    <div>
+                        <label class="field-label" for="rec-flow">Flow</label>
+                        <select id="rec-flow">
+                            <option value="DEBIT">Debit (Loss -)</option>
+                            <option value="CREDIT">Credit (Gain +)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="field-label" for="rec-amount">Amount (₱)</label>
+                        <input type="number" id="rec-amount" step="0.01" min="0.01" required placeholder="0.00">
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div>
+                        <label class="field-label" for="rec-category">Category</label>
+                        <select id="rec-category"></select>
+                    </div>
+                    <div>
+                        <label class="field-label" for="rec-day">Day of Month (1–31)</label>
+                        <input type="number" id="rec-day" min="1" max="31" value="15" required>
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+                    <button type="button" onclick="closeModal('recurring-modal')" class="btn btn-ghost">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Recurring</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Confirmation -->
+    <div id="confirm-modal" class="modal-backdrop hidden">
+        <div class="modal-box" style="max-width: 24rem;">
+            <div class="modal-body">
+                <h3 style="font-weight: 800; font-size: 1.05rem;" id="confirm-modal-title">Confirm Action</h3>
+                <p class="text-muted" style="font-size: 0.84rem;" id="confirm-modal-message">Are you sure?</p>
+                <div id="confirm-modal-actions" style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container"></div>
+
     <!-- =====================================================================
-         JAVASCRIPT APPLICATION & SERVICE WORKER REGISTRATION
-    ====================================================================== -->
+         JAVASCRIPT LOGIC (OFFLINE LOCALSTORAGE, CASH ON HAND, AUTO-SYNC & UI)
+    ===================================================================== -->
     <script>
         const STORAGE_KEYS = {
             AUTH: 'pesotrack_auth_v1',
-            SESSION: 'pesotrack_logged_in',
-            DATA: 'pesotrack_data_v1'
+            DATA: 'pesotrack_data_v1',
+            SESSION: 'pesotrack_session_active'
         };
 
         const CASH_ACCOUNT_ID = 'CASH_ON_HAND';
         const CASH_ACCOUNT_LABEL = 'Cash on Hand';
 
+        const DEFAULT_AUTH = { username: 'admin', password: 'password123' };
         const DEFAULT_CATEGORIES = [
             'Foods & Dining',
             'Bills & Utilities',
-            'Travel & Commute',
-            'Salary',
-            'Allowance / Bonus',
-            'Shopping & Retail',
-            'Health & Pharmacy',
+            'Transportation',
+            'Allowance',
+            'Shopping & Personal',
+            'Salary & Income',
             'Savings & Transfer',
             'Others'
         ];
 
-        let authState = { username: 'admin', password: 'admin123' };
-
+        let authState = { ...DEFAULT_AUTH };
         let budgetData = {
             beginningBalance: 0,
             cashOnHand: 0,
@@ -1945,19 +1875,20 @@
         };
 
         // Helpers
-        function formatPHP(amount) {
+        function formatPHP(value) {
             if (budgetData && budgetData.privacyMode) return '₱••••••';
-            const num = Number(amount) || 0;
+            const num = Number(value) || 0;
             return '₱' + num.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
 
         function escapeHTML(str) {
-            return String(str ?? '')
+            if (str === null || str === undefined) return '';
+            return String(str)
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
+                .replace(/'/g, '&#039;');
         }
 
         function generateId(prefix = 'id') {
@@ -1966,37 +1897,36 @@
 
         function getTodayDateString() {
             const d = new Date();
-            const off = d.getTimezoneOffset();
-            return new Date(d.getTime() - off * 60000).toISOString().split('T')[0];
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         }
 
         function getCurrentMonthString() {
-            return getTodayDateString().slice(0, 7);
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
         }
 
         function formatMonthLabel(ym) {
-            if (!ym || ym.length < 7) return ym;
+            if (!ym || !ym.includes('-')) return ym;
             const [y, m] = ym.split('-');
-            const names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+            const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
             return `${names[parseInt(m, 10) - 1] || m} ${y}`;
         }
 
-        // Storage (Starts clean at ₱0.00 when empty)
+        // Storage
         function loadState() {
             try {
                 const savedAuth = localStorage.getItem(STORAGE_KEYS.AUTH);
                 if (savedAuth) {
-                    const parsed = JSON.parse(savedAuth);
-                    if (parsed.username && parsed.password) authState = parsed;
+                    const p = JSON.parse(savedAuth);
+                    if (p && p.username && p.password) authState = p;
                 } else {
-                    localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(authState));
+                    localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(DEFAULT_AUTH));
                 }
 
                 const savedData = localStorage.getItem(STORAGE_KEYS.DATA);
                 if (savedData) {
                     budgetData = normalizeBudgetData(JSON.parse(savedData));
                 } else {
-                    budgetData = normalizeBudgetData({});
                     saveBudgetData();
                 }
             } catch (err) {
@@ -2265,7 +2195,7 @@
             if (e.key === 'Escape') {
                 toggleSettingsMenu(false);
                 if (autoSyncTipPopover) autoSyncTipPopover.classList.add('hidden');
-                ['beginning-balance-modal', 'cash-on-hand-modal', 'monthly-balance-note-modal', 'eod-declare-modal', 'transaction-modal', 'debit-bank-modal', 'credit-card-modal',
+                ['cash-on-hand-modal', 'monthly-balance-note-modal', 'eod-declare-modal', 'transaction-modal', 'debit-bank-modal', 'credit-card-modal',
                  'pay-installment-modal', 'change-password-modal', 'categories-modal', 'backup-restore-modal',
                  'goal-modal', 'adjust-goal-modal', 'recurring-modal', 'confirm-modal'].forEach(closeModal);
                 return;
@@ -2364,7 +2294,7 @@
             const picker = document.getElementById('analysis-month-picker');
             if (!picker) return;
 
-            const sortedMonths = getAvailableAnalysisMonths(); // ascending YYYY-MM
+            const sortedMonths = getAvailableAnalysisMonths();
             const descMonths = [...sortedMonths].reverse();
             const currentVal = picker.value;
             const targetYM = (currentVal && sortedMonths.includes(currentVal))
@@ -2402,7 +2332,6 @@
 
             document.getElementById('analysis-ending-value').textContent = formatPHP(calculatedEnding);
 
-            // Month-over-Month comparison against prior month's calculated ending
             const idx = sortedMonths.indexOf(targetYM);
             const momEl = document.getElementById('analysis-mom-change');
             if (idx > 0) {
@@ -2421,7 +2350,6 @@
                 momEl.className = 'text-muted';
             }
 
-            // Actual Ending Note & Variance Badge
             const varBadge = document.getElementById('analysis-variance-badge');
             const insightEl = document.getElementById('analysis-insight-text');
             const actualEndRaw = budgetData.monthlyActualEndings[targetYM];
@@ -3392,17 +3320,6 @@
             a.click();
             URL.revokeObjectURL(url);
             showToast('JSON backup downloaded & backup date recorded!');
-        });
-
-        document.getElementById('export-json-btn').addEventListener('click', function () {
-            const blob = new Blob([JSON.stringify({ app: 'PesoTrack', exportedAt: new Date().toISOString(), data: budgetData }, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `PesoTrack-Backup-${getTodayDateString()}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('JSON backup downloaded!');
         });
 
         document.getElementById('import-json-input').addEventListener('change', function (e) {
