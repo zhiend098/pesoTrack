@@ -1413,7 +1413,7 @@
         </div>
     </div>
 
-    <!-- Modal: Daily End-of-Day Declaration & Reconciliation -->
+    <!-- Modal: Daily End-of-Day Declaration & Reconciliation (Option A: Cash + Auto-pulled Banks) -->
     <div id="eod-declare-modal" class="modal-backdrop hidden">
         <div class="modal-box">
             <div class="modal-header">
@@ -1422,7 +1422,7 @@
             </div>
             <form id="eod-declare-form" class="modal-body">
                 <input type="hidden" id="eod-declare-date">
-                <p class="text-muted" style="font-size: 0.82rem;">Enter the actual total money you have left at the end of the day. PesoTrack will compare it against your beginning balance plus today's Credit & Debit entries, and carry this balance forward as tomorrow's beginning balance.</p>
+                <p class="text-muted" style="font-size: 0.82rem;">Count your physical cash left and verify your auto-pulled Debit Bank total. PesoTrack sums both automatically and compares against your expected balance.</p>
 
                 <div class="sub-box" style="display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.8rem;">
                     <div class="flex-between">
@@ -1440,10 +1440,24 @@
                 </div>
 
                 <div>
-                    <label class="field-label" for="input-eod-actual-left">Actual Total Money Left Today (₱)</label>
-                    <input type="number" id="input-eod-actual-left" step="0.01" min="0" required placeholder="0.00">
+                    <label class="field-label" for="input-eod-cash-left">Physical Cash on Hand Left Today (₱)</label>
+                    <input type="number" id="input-eod-cash-left" step="0.01" min="0" placeholder="0.00">
                 </div>
                 <div id="denom-mount-eod"></div>
+
+                <div>
+                    <label class="field-label" for="input-eod-banks-left">Debit Bank Accounts Total Left (₱)</label>
+                    <input type="number" id="input-eod-banks-left" step="0.01" min="0" placeholder="0.00">
+                    <p class="text-muted" style="font-size: 0.72rem; margin-top: 0.25rem;">Auto-pulled from your Banks & Cards tab (editable if needed).</p>
+                </div>
+
+                <div class="sub-box" style="background: var(--emerald-light); border-color: var(--emerald-border);">
+                    <div class="flex-between">
+                        <span class="kpi-label text-emerald">Total Actual Money Left (Cash + Banks)</span>
+                        <strong class="text-emerald" id="eod-modal-combined-preview" style="font-size: 1.05rem;">₱0.00</strong>
+                    </div>
+                    <input type="hidden" id="input-eod-actual-left" value="0">
+                </div>
 
                 <div class="flex-between">
                     <button type="button" id="clear-eod-declaration-btn" class="btn btn-rose-soft btn-sm">Clear Declaration</button>
@@ -2216,6 +2230,18 @@
             renderDenominationCounter('denom-mount-cash', 'input-cash-on-hand');
             openModal('cash-on-hand-modal');
         }
+
+        document.getElementById('cash-on-hand-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const val = parseFloat(document.getElementById('input-cash-on-hand').value);
+            if (isNaN(val) || val < 0) return;
+            budgetData.cashOnHand = val;
+            saveBudgetData();
+            closeModal('cash-on-hand-modal');
+            renderAll();
+            showToast(`Cash on Hand updated to ${formatPHP(val)}.`, 'info');
+        });
+
         // Philippine Peso Bill & Coin Denomination Counter Helper
         const PHP_DENOMINATIONS = [
             { value: 1000, label: '₱1,000', type: 'bill' },
@@ -2284,6 +2310,9 @@
             if (totalEl) totalEl.textContent = formatPHP(grandTotal);
             const targetInp = document.getElementById(targetInputId);
             if (targetInp) targetInp.value = grandTotal.toFixed(2);
+            if (targetInputId === 'input-eod-cash-left') {
+                updateEodCombinedTotal();
+            }
         }
 
         function resetDenominationCounter(mountId, targetInputId) {
@@ -2376,6 +2405,7 @@
             saveBudgetData();
             closeModal('monthly-balance-note-modal');
             renderMonthlyStatementAnalysis();
+            renderDailyReconciliation();
         });
 
         function renderMonthlyStatementAnalysis() {
@@ -2461,7 +2491,18 @@
             }
         }
 
-        // Daily End-of-Day Balance Rollover & Transparency Reconciliation
+        // Daily End-of-Day Balance Rollover & Transparency Reconciliation (Option A)
+        function updateEodCombinedTotal() {
+            const cashVal = Math.max(0, parseFloat(document.getElementById('input-eod-cash-left')?.value) || 0);
+            const banksVal = Math.max(0, parseFloat(document.getElementById('input-eod-banks-left')?.value) || 0);
+            const total = cashVal + banksVal;
+            const hidden = document.getElementById('input-eod-actual-left');
+            const preview = document.getElementById('eod-modal-combined-preview');
+            if (hidden) hidden.value = total.toFixed(2);
+            if (preview) preview.textContent = formatPHP(total);
+            return total;
+        }
+
         function getDayFlowSummary(dateStr) {
             let credit = 0;
             let debit = 0;
@@ -2510,7 +2551,18 @@
                     return getDayEndingBalanceForRollover(prevTxDate);
                 }
             }
-            return 0;
+
+            // Option A Smart Day 1 Fallback:
+            // Use Monthly Beginning Note if declared, otherwise current (Cash + Banks) minus today's net flow
+            const ym = dateStr.slice(0, 7);
+            const monthBeg = budgetData.monthlyBeginningBalances && budgetData.monthlyBeginningBalances[ym];
+            if (monthBeg !== undefined && monthBeg !== null && monthBeg !== '') {
+                return Number(monthBeg) || 0;
+            }
+            const cashOnHand = Number(budgetData.cashOnHand) || 0;
+            const totalDebitBanks = budgetData.debitBanks.reduce((s, b) => s + (Number(b.balance) || 0), 0);
+            const todayFlow = getDayFlowSummary(dateStr);
+            return Math.max(0, (cashOnHand + totalDebitBanks) - todayFlow.netFlow);
         }
 
         function openEodDeclareModal() {
@@ -2520,18 +2572,30 @@
             const flow = getDayFlowSummary(dateStr);
             const expected = beg + flow.netFlow;
             const existingDecl = budgetData.dailyDeclarations[dateStr];
+            const totalDebitBanks = budgetData.debitBanks.reduce((s, b) => s + (Number(b.balance) || 0), 0);
+            const cashOnHand = Number(budgetData.cashOnHand) || 0;
 
             document.getElementById('eod-declare-date').value = dateStr;
             document.getElementById('eod-modal-title').textContent = `End-of-Day Check — ${dateStr}`;
             document.getElementById('eod-modal-beg').textContent = formatPHP(beg);
             document.getElementById('eod-modal-flow').textContent = `${flow.netFlow >= 0 ? '+' : '-'}${formatPHP(Math.abs(flow.netFlow))}`;
             document.getElementById('eod-modal-expected').textContent = formatPHP(expected);
-            document.getElementById('input-eod-actual-left').value =
-                (existingDecl !== undefined && existingDecl !== null && existingDecl !== '') ? Number(existingDecl) : '';
-            renderDenominationCounter('denom-mount-eod', 'input-eod-actual-left');
 
+            document.getElementById('input-eod-banks-left').value = totalDebitBanks.toFixed(2);
+            document.getElementById('input-eod-cash-left').value =
+                (existingDecl !== undefined && existingDecl !== null && existingDecl !== '')
+                    ? Math.max(0, Number(existingDecl) - totalDebitBanks).toFixed(2)
+                    : cashOnHand.toFixed(2);
+
+            renderDenominationCounter('denom-mount-eod', 'input-eod-cash-left');
+            updateEodCombinedTotal();
             openModal('eod-declare-modal');
         }
+
+        ['input-eod-cash-left', 'input-eod-banks-left'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('input', updateEodCombinedTotal);
+        });
 
         const openEodBtn = document.getElementById('open-eod-declare-btn');
         if (openEodBtn) {
@@ -2559,8 +2623,7 @@
             eodForm.addEventListener('submit', function (e) {
                 e.preventDefault();
                 const dateStr = document.getElementById('eod-declare-date').value || getTodayDateString();
-                const actualLeft = parseFloat(document.getElementById('input-eod-actual-left').value);
-                if (isNaN(actualLeft) || actualLeft < 0) return;
+                const actualLeft = updateEodCombinedTotal();
 
                 const beg = getDayBeginningBalance(dateStr);
                 const flow = getDayFlowSummary(dateStr);
@@ -2598,7 +2661,7 @@
 
             document.getElementById('eod-beg-value').textContent = formatPHP(beg);
             document.getElementById('eod-beg-source').textContent =
-                beg > 0 ? `Carried over as beginning balance for ${dateStr}` : `Starting baseline for ${dateStr}`;
+                beg > 0 ? `Starting baseline for ${dateStr}` : `Starting baseline for ${dateStr}`;
 
             const netFlowEl = document.getElementById('eod-net-flow');
             netFlowEl.textContent = `${flow.netFlow >= 0 ? '+' : '-'}${formatPHP(Math.abs(flow.netFlow))}`;
