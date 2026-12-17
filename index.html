@@ -1197,42 +1197,42 @@
 
             <!-- ==================== TAB 2: LEDGER ==================== -->
             <section id="tab-transactions" class="hidden fade-in" style="display: flex; flex-direction: column; gap: 1rem;">
-                <div class="flex-between">
-                    <div>
-                        <h1 style="font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em;">Transaction Ledger</h1>
-                        <p class="text-muted" style="font-size: 0.82rem;">Filter and audit every Credit (Gain), Debit (Loss), and Transfer entry in PHP (₱).</p>
-                    </div>
-                    <div class="flex-row">
-                        <button type="button" onclick="openCategoriesModal()" class="btn btn-outline btn-sm">Categories</button>
-                        <button type="button" onclick="openTransactionModal()" class="btn btn-primary btn-sm">+ Add Entry</button>
-                    </div>
-                </div>
+                <!-- Filters (Collapsible to save vertical space) -->
+                <div class="card" style="display: flex; flex-direction: column; gap: 0.65rem; padding: 0.85rem 1rem;">
+                    <details id="ledger-filters-details" style="width: 100%;">
+                        <summary style="cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; font-size: 0.84rem; font-weight: 700; color: var(--text-primary); user-select: none;">
+                            <span style="display: inline-flex; align-items: center; gap: 0.45rem;">
+                                <span>🔍</span>
+                                <span>Filter & Search Transactions</span>
+                            </span>
+                            <span class="badge badge-neutral" style="font-size: 0.7rem;">Tap to expand</span>
+                        </summary>
+                        <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid #f1f5f9;">
+                            <div class="grid-3">
+                                <input type="text" id="filter-search" placeholder="Search notes, category, Cash on Hand, bank...">
+                                <select id="filter-type">
+                                    <option value="ALL">All Flows (Credit, Debit & Transfer)</option>
+                                    <option value="CREDIT">Credit (Gain +)</option>
+                                    <option value="DEBIT">Debit (Loss -)</option>
+                                    <option value="TRANSFER">Account Transfer (⇄)</option>
+                                </select>
+                                <select id="filter-category">
+                                    <option value="ALL">All Categories</option>
+                                </select>
+                            </div>
+                            <div class="grid-3">
+                                <select id="filter-account">
+                                    <option value="ALL">All Wallets & Banks</option>
+                                </select>
+                                <select id="filter-month">
+                                    <option value="ALL">All Months</option>
+                                </select>
+                                <button type="button" id="reset-filters-btn" class="btn btn-ghost">Reset Filters</button>
+                            </div>
+                        </div>
+                    </details>
 
-                <!-- Filters -->
-                <div class="card" style="display: flex; flex-direction: column; gap: 0.75rem;">
-                    <div class="grid-3">
-                        <input type="text" id="filter-search" placeholder="Search notes, category, Cash on Hand, bank...">
-                        <select id="filter-type">
-                            <option value="ALL">All Flows (Credit, Debit & Transfer)</option>
-                            <option value="CREDIT">Credit (Gain +)</option>
-                            <option value="DEBIT">Debit (Loss -)</option>
-                            <option value="TRANSFER">Account Transfer (⇄)</option>
-                        </select>
-                        <select id="filter-category">
-                            <option value="ALL">All Categories</option>
-                        </select>
-                    </div>
-                    <div class="grid-3">
-                        <select id="filter-account">
-                            <option value="ALL">All Wallets & Banks</option>
-                        </select>
-                        <select id="filter-month">
-                            <option value="ALL">All Months</option>
-                        </select>
-                        <button type="button" id="reset-filters-btn" class="btn btn-ghost">Reset Filters</button>
-                    </div>
-
-                    <div style="border-top: 1px solid #f1f5f9; padding-top: 0.65rem;" class="flex-between">
+                    <div style="border-top: 1px solid #f1f5f9; padding-top: 0.55rem;" class="flex-between">
                         <div class="flex-row" style="font-size: 0.78rem;">
                             <span>Credit (Gain): <strong class="text-emerald" id="filtered-credit-total">₱0.00</strong></span>
                             <span>•</span>
