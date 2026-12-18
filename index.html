@@ -1718,7 +1718,14 @@
                         <strong style="font-size: 0.85rem; color: #0369a1;">Export JSON Backup</strong>
                         <span id="modal-last-backup-label" class="badge badge-neutral">Last backup: Never</span>
                     </div>
-                    <p class="text-muted" style="font-size: 0.78rem; margin-bottom: 0.65rem;">Download a portable backup file of your PesoTrack data.</p>
+                    <p class="text-muted" style="font-size: 0.78rem; margin-bottom: 0.55rem;">Download a portable backup file of your PesoTrack data.</p>
+                    <div style="margin-bottom: 0.65rem;">
+                        <label class="field-label" for="backup-folder-path-input" style="font-size: 0.74rem; color: #0369a1;">Backup Folder Path (Note / Reference)</label>
+                        <input type="text" id="backup-folder-path-input" placeholder="e.g., Downloads/PesoTrack-Backups" style="font-size: 0.82rem; min-height: 2.2rem; padding: 0.35rem 0.65rem;">
+                        <p class="text-muted" style="font-size: 0.69rem; margin-top: 0.25rem;">
+                            Browsers save downloads to your default <strong>Downloads</strong> folder (or prompt you to choose a folder when supported). Use this note to remember where you keep your backups.
+                        </p>
+                    </div>
                     <button type="button" id="export-json-btn" class="btn btn-sky btn-sm" style="width: 100%;">Download JSON Backup</button>
                 </div>
                 <div class="sub-box">
@@ -1877,6 +1884,7 @@
             beginningBalance: 0,
             cashOnHand: 0,
             lastBackupAt: '',
+            backupFolderPath: 'Downloads/PesoTrack-Backups',
             monthlyBeginningBalances: {},
             monthlyActualEndings: {},
             dailyDeclarations: {},
@@ -1956,6 +1964,7 @@
                 beginningBalance: Number(raw.beginningBalance) || 0,
                 cashOnHand: Number(raw.cashOnHand) || 0,
                 lastBackupAt: typeof raw.lastBackupAt === 'string' ? raw.lastBackupAt : '',
+                backupFolderPath: typeof raw.backupFolderPath === 'string' && raw.backupFolderPath.trim() ? raw.backupFolderPath.trim() : 'Downloads/PesoTrack-Backups',
                 monthlyBeginningBalances: (raw.monthlyBeginningBalances && typeof raw.monthlyBeginningBalances === 'object') ? raw.monthlyBeginningBalances : {},
                 monthlyActualEndings: (raw.monthlyActualEndings && typeof raw.monthlyActualEndings === 'object') ? raw.monthlyActualEndings : {},
                 dailyDeclarations: (raw.dailyDeclarations && typeof raw.dailyDeclarations === 'object') ? raw.dailyDeclarations : {},
@@ -3419,6 +3428,10 @@
         function updateBackupReminderUI() {
             const menuBadge = document.getElementById('backup-reminder-badge');
             const modalLabel = document.getElementById('modal-last-backup-label');
+            const folderInput = document.getElementById('backup-folder-path-input');
+            if (folderInput && document.activeElement !== folderInput) {
+                folderInput.value = budgetData.backupFolderPath || 'Downloads/PesoTrack-Backups';
+            }
             const raw = budgetData.lastBackupAt;
 
             if (!raw) {
@@ -3458,19 +3471,57 @@
             openModal('backup-restore-modal');
         });
 
-        document.getElementById('export-json-btn').addEventListener('click', function () {
+        const backupFolderInput = document.getElementById('backup-folder-path-input');
+        if (backupFolderInput) {
+            backupFolderInput.addEventListener('change', function () {
+                budgetData.backupFolderPath = this.value.trim() || 'Downloads/PesoTrack-Backups';
+                saveBudgetData();
+            });
+        }
+
+        document.getElementById('export-json-btn').addEventListener('click', async function () {
+            const folderInput = document.getElementById('backup-folder-path-input');
+            if (folderInput) {
+                budgetData.backupFolderPath = folderInput.value.trim() || 'Downloads/PesoTrack-Backups';
+            }
             budgetData.lastBackupAt = new Date().toISOString();
             saveBudgetData();
             updateBackupReminderUI();
 
-            const blob = new Blob([JSON.stringify({ app: 'PesoTrack', exportedAt: budgetData.lastBackupAt, data: budgetData }, null, 2)], { type: 'application/json' });
+            const fileName = `PesoTrack-Backup-${getTodayDateString()}.json`;
+            const jsonText = JSON.stringify({
+                app: 'PesoTrack',
+                exportedAt: budgetData.lastBackupAt,
+                backupFolderPath: budgetData.backupFolderPath,
+                data: budgetData
+            }, null, 2);
+
+            // Use File System Access API when supported (allows picking exact folder)
+            if (window.showSaveFilePicker) {
+                try {
+                    const handle = await window.showSaveFilePicker({
+                        suggestedName: fileName,
+                        types: [{ description: 'JSON Backup File', accept: { 'application/json': ['.json'] } }]
+                    });
+                    const writable = await handle.createWritable();
+                    await writable.write(jsonText);
+                    await writable.close();
+                    showToast(`Backup saved as "${handle.name}"!`);
+                    return;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return; // User cancelled picker
+                }
+            }
+
+            // Fallback for mobile & browsers without showSaveFilePicker
+            const blob = new Blob([jsonText], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `PesoTrack-Backup-${getTodayDateString()}.json`;
+            a.download = fileName;
             a.click();
             URL.revokeObjectURL(url);
-            showToast('JSON backup downloaded & backup date recorded!');
+            showToast(`Backup downloaded! Recommended folder: ${budgetData.backupFolderPath}`);
         });
 
         document.getElementById('import-json-input').addEventListener('change', function (e) {
