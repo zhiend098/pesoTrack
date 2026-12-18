@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1720,10 +1721,13 @@
                     </div>
                     <p class="text-muted" style="font-size: 0.78rem; margin-bottom: 0.55rem;">Download a portable backup file of your PesoTrack data.</p>
                     <div style="margin-bottom: 0.65rem;">
-                        <label class="field-label" for="backup-folder-path-input" style="font-size: 0.74rem; color: #0369a1;">Backup Folder Path (Note / Reference)</label>
-                        <input type="text" id="backup-folder-path-input" placeholder="e.g., Downloads/PesoTrack-Backups" style="font-size: 0.82rem; min-height: 2.2rem; padding: 0.35rem 0.65rem;">
+                        <label class="field-label" style="font-size: 0.74rem; color: #0369a1;">Backup Folder</label>
+                        <div style="display: flex; gap: 0.45rem; align-items: center;">
+                            <button type="button" id="select-backup-folder-btn" class="btn btn-outline btn-sm" style="flex-shrink: 0;">📁 Select Folder</button>
+                            <span id="selected-folder-label" class="text-muted" style="font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Default Downloads folder</span>
+                        </div>
                         <p class="text-muted" style="font-size: 0.69rem; margin-top: 0.25rem;">
-                            Browsers save downloads to your default <strong>Downloads</strong> folder (or prompt you to choose a folder when supported). Use this note to remember where you keep your backups.
+                            When supported by your browser (Chrome/Edge desktop), backups save directly into the selected folder. Otherwise, they download to your default <strong>Downloads</strong> folder.
                         </p>
                     </div>
                     <button type="button" id="export-json-btn" class="btn btn-sky btn-sm" style="width: 100%;">Download JSON Backup</button>
@@ -3425,12 +3429,22 @@
         }
 
         // Backup & Restore (Triggered from Settings Menu)
+        let selectedBackupDirHandle = null;
+
         function updateBackupReminderUI() {
             const menuBadge = document.getElementById('backup-reminder-badge');
             const modalLabel = document.getElementById('modal-last-backup-label');
-            const folderInput = document.getElementById('backup-folder-path-input');
-            if (folderInput && document.activeElement !== folderInput) {
-                folderInput.value = budgetData.backupFolderPath || 'Downloads/PesoTrack-Backups';
+            const folderLabel = document.getElementById('selected-folder-label');
+            if (folderLabel) {
+                if (selectedBackupDirHandle && selectedBackupDirHandle.name) {
+                    folderLabel.textContent = `Selected: ${selectedBackupDirHandle.name}`;
+                    folderLabel.style.color = 'var(--emerald-dark)';
+                    folderLabel.style.fontWeight = '600';
+                } else {
+                    folderLabel.textContent = budgetData.backupFolderPath || 'Default Downloads folder';
+                    folderLabel.style.color = '';
+                    folderLabel.style.fontWeight = '';
+                }
             }
             const raw = budgetData.lastBackupAt;
 
@@ -3471,19 +3485,28 @@
             openModal('backup-restore-modal');
         });
 
-        const backupFolderInput = document.getElementById('backup-folder-path-input');
-        if (backupFolderInput) {
-            backupFolderInput.addEventListener('change', function () {
-                budgetData.backupFolderPath = this.value.trim() || 'Downloads/PesoTrack-Backups';
-                saveBudgetData();
+        const selectFolderBtn = document.getElementById('select-backup-folder-btn');
+        if (selectFolderBtn) {
+            selectFolderBtn.addEventListener('click', async function () {
+                if (!window.showDirectoryPicker) {
+                    showToast('Folder selection is not supported on this browser. Backups will use the save dialog or Downloads folder.', 'info', 4200);
+                    return;
+                }
+                try {
+                    const dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+                    selectedBackupDirHandle = dirHandle;
+                    budgetData.backupFolderPath = dirHandle.name;
+                    saveBudgetData();
+                    updateBackupReminderUI();
+                    showToast(`Backup folder set to "${dirHandle.name}"!`);
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                    showToast('Could not access the selected folder.', 'error');
+                }
             });
         }
 
         document.getElementById('export-json-btn').addEventListener('click', async function () {
-            const folderInput = document.getElementById('backup-folder-path-input');
-            if (folderInput) {
-                budgetData.backupFolderPath = folderInput.value.trim() || 'Downloads/PesoTrack-Backups';
-            }
             budgetData.lastBackupAt = new Date().toISOString();
             saveBudgetData();
             updateBackupReminderUI();
@@ -3496,7 +3519,26 @@
                 data: budgetData
             }, null, 2);
 
-            // Use File System Access API when supported (allows picking exact folder)
+            // 1. Save directly to the selected folder if a directory handle is available
+            if (selectedBackupDirHandle) {
+                try {
+                    const perm = await selectedBackupDirHandle.queryPermission({ mode: 'readwrite' });
+                    const granted = perm === 'granted' || (await selectedBackupDirHandle.requestPermission({ mode: 'readwrite' })) === 'granted';
+                    if (granted) {
+                        const fileHandle = await selectedBackupDirHandle.getFileHandle(fileName, { create: true });
+                        const writable = await fileHandle.createWritable();
+                        await writable.write(jsonText);
+                        await writable.close();
+                        showToast(`Backup saved to "${selectedBackupDirHandle.name}/${fileName}"!`);
+                        return;
+                    }
+                } catch (err) {
+                    selectedBackupDirHandle = null;
+                    updateBackupReminderUI();
+                }
+            }
+
+            // 2. Use File System Access API save picker when supported (allows picking exact folder)
             if (window.showSaveFilePicker) {
                 try {
                     const handle = await window.showSaveFilePicker({
@@ -3513,7 +3555,7 @@
                 }
             }
 
-            // Fallback for mobile & browsers without showSaveFilePicker
+            // 3. Fallback for mobile & browsers without File System Access API
             const blob = new Blob([jsonText], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -3521,7 +3563,7 @@
             a.download = fileName;
             a.click();
             URL.revokeObjectURL(url);
-            showToast(`Backup downloaded! Recommended folder: ${budgetData.backupFolderPath}`);
+            showToast(`Backup downloaded as "${fileName}"!`);
         });
 
         document.getElementById('import-json-input').addEventListener('change', function (e) {
