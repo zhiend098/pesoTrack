@@ -2233,6 +2233,196 @@
             togglePrivacyMode();
         });
 
+        // Manage Categories (Triggered from Settings Menu)
+        let selectedBackupDirHandle = null;
+
+        function renderCategoriesList() {
+            const container = document.getElementById('categories-list-container');
+            if (!container) return;
+            container.innerHTML = budgetData.categories.map((cat, idx) => `
+                <span class="badge badge-neutral" style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.32rem 0.65rem; font-size: 0.78rem;">
+                    <span>${escapeHTML(cat)}</span>
+                    ${budgetData.categories.length > 1
+                        ? `<button type="button" onclick="deleteCategory(${idx})" style="color: var(--rose); font-weight: 800; font-size: 0.85rem; line-height: 1;" title="Remove category">×</button>`
+                        : ''}
+                </span>
+            `).join('');
+        }
+
+        function deleteCategory(index) {
+            const cat = budgetData.categories[index];
+            if (!cat) return;
+            budgetData.categories.splice(index, 1);
+            saveBudgetData();
+            renderCategoriesList();
+            renderAll();
+            showToast(`Removed category "${cat}".`, 'info');
+        }
+
+        document.getElementById('open-categories-btn').addEventListener('click', function () {
+            toggleSettingsMenu(false);
+            document.getElementById('new-category-name').value = '';
+            renderCategoriesList();
+            openModal('categories-modal');
+        });
+
+        document.getElementById('add-category-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const inp = document.getElementById('new-category-name');
+            const name = inp.value.trim();
+            if (!name) return;
+            if (budgetData.categories.some(c => c.toLowerCase() === name.toLowerCase())) {
+                showToast('Category already exists.', 'error');
+                return;
+            }
+            budgetData.categories.push(name);
+            saveBudgetData();
+            inp.value = '';
+            renderCategoriesList();
+            renderAll();
+            showToast(`Added category "${name}".`);
+        });
+
+        // Backup & Restore (Triggered from Settings Menu)
+        function updateBackupStatusUI() {
+            const badge = document.getElementById('backup-reminder-badge');
+            const modalLabel = document.getElementById('modal-last-backup-label');
+            const folderLabel = document.getElementById('selected-folder-label');
+
+            if (budgetData.lastBackupAt) {
+                const dateStr = budgetData.lastBackupAt.slice(0, 10);
+                if (badge) {
+                    badge.textContent = dateStr;
+                    badge.classList.add('active');
+                }
+                if (modalLabel) modalLabel.textContent = `Last backup: ${dateStr}`;
+            } else {
+                if (badge) {
+                    badge.textContent = 'Due';
+                    badge.classList.remove('active');
+                }
+                if (modalLabel) modalLabel.textContent = 'Last backup: Never';
+            }
+
+            if (folderLabel) {
+                folderLabel.textContent = selectedBackupDirHandle
+                    ? selectedBackupDirHandle.name
+                    : (budgetData.backupFolderPath || 'Default Downloads folder');
+            }
+        }
+
+        document.getElementById('open-backup-btn').addEventListener('click', function () {
+            toggleSettingsMenu(false);
+            updateBackupStatusUI();
+            openModal('backup-restore-modal');
+        });
+
+        document.getElementById('select-backup-folder-btn').addEventListener('click', async function () {
+            if (!window.showDirectoryPicker) {
+                showToast('Folder selection is not supported in this browser. Backups will download to your Downloads folder.', 'info');
+                return;
+            }
+            try {
+                selectedBackupDirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+                budgetData.backupFolderPath = selectedBackupDirHandle.name;
+                saveBudgetData();
+                updateBackupStatusUI();
+                showToast(`Selected backup folder: ${selectedBackupDirHandle.name}`, 'info');
+            } catch (err) {
+                if (err && err.name !== 'AbortError') {
+                    showToast('Could not select folder. Using default Downloads folder.', 'error');
+                }
+            }
+        });
+
+        document.getElementById('export-json-btn').addEventListener('click', async function () {
+            const payload = {
+                app: 'PesoTrack',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                data: budgetData
+            };
+            const jsonText = JSON.stringify(payload, null, 2);
+            const filename = `pesotrack-backup-${getTodayDateString()}.json`;
+
+            try {
+                if (selectedBackupDirHandle) {
+                    const fileHandle = await selectedBackupDirHandle.getFileHandle(filename, { create: true });
+                    const writable = await fileHandle.createWritable();
+                    await writable.write(jsonText);
+                    await writable.close();
+                    budgetData.lastBackupAt = new Date().toISOString();
+                    saveBudgetData();
+                    updateBackupStatusUI();
+                    showToast(`Saved backup to ${selectedBackupDirHandle.name}/${filename}`);
+                    return;
+                }
+            } catch (err) {
+                console.warn('Direct folder save failed, falling back to download:', err);
+            }
+
+            const blob = new Blob([jsonText], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+
+            budgetData.lastBackupAt = new Date().toISOString();
+            saveBudgetData();
+            updateBackupStatusUI();
+            showToast(`Backup downloaded: ${filename}`);
+        });
+
+        document.getElementById('import-json-input').addEventListener('change', function (e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    const incoming = parsed && parsed.data ? parsed.data : parsed;
+                    if (!incoming || typeof incoming !== 'object') {
+                        throw new Error('Invalid backup format');
+                    }
+                    budgetData = normalizeBudgetData(incoming);
+                    saveBudgetData();
+                    updateBackupStatusUI();
+                    renderAll();
+                    closeModal('backup-restore-modal');
+                    showToast('Backup restored successfully!');
+                } catch (err) {
+                    showToast('Invalid JSON backup file.', 'error');
+                } finally {
+                    e.target.value = '';
+                }
+            };
+            reader.onerror = function () {
+                showToast('Failed to read backup file.', 'error');
+                e.target.value = '';
+            };
+            reader.readAsText(file);
+        });
+
+        document.getElementById('modal-clear-empty-btn').addEventListener('click', function () {
+            confirmDelete(
+                'Reset Everything to ₱0?',
+                'This will permanently clear all transactions, banks, credit cards, budgets, goals, and notes from this device.',
+                () => {
+                    budgetData = normalizeBudgetData({});
+                    saveBudgetData();
+                    updateBackupStatusUI();
+                    renderAll();
+                    closeModal('backup-restore-modal');
+                    showToast('All data cleared. Starting fresh at ₱0.', 'info');
+                }
+            );
+        });
+
         // Navigation & Keyboard Shortcuts
         function switchTab(tabName) {
             ['overview', 'transactions', 'banks', 'planning'].forEach(t => {
