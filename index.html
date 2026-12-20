@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1596,6 +1595,48 @@
         </div>
     </div>
 
+    <!-- Modal: Account Statement / Bank Transaction History -->
+    <div id="account-statement-modal" class="modal-backdrop hidden">
+        <div class="modal-box" style="max-width: 52rem;">
+            <div class="modal-header">
+                <div>
+                    <h3 style="font-weight: 800; font-size: 1.05rem;" id="stmt-modal-title">Account Statement</h3>
+                    <p class="text-muted" style="font-size: 0.76rem;" id="stmt-modal-subtitle">Transaction history & running balance</p>
+                </div>
+                <button type="button" onclick="closeModal('account-statement-modal')" class="icon-btn">✕</button>
+            </div>
+            <div class="modal-body" style="padding: 1rem;">
+                <div class="sub-box flex-between" style="background: var(--sky-light); border-color: var(--sky-border);">
+                    <span class="kpi-label text-sky">Current Account Balance</span>
+                    <strong class="text-sky" id="stmt-current-balance" style="font-size: 1.15rem;">₱0.00</strong>
+                </div>
+
+                <div class="table-wrap" style="border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow: hidden;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Category</th>
+                                <th>Description</th>
+                                <th style="text-align: right;">Debit</th>
+                                <th style="text-align: right;">Credit</th>
+                                <th style="text-align: right;">Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stmt-table-body"></tbody>
+                    </table>
+                </div>
+                <div id="stmt-empty-state" class="hidden" style="text-align: center; padding: 1.5rem 0;">
+                    <p class="text-muted" style="font-size: 0.85rem;">No transactions linked to this account yet.</p>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end;">
+                    <button type="button" onclick="closeModal('account-statement-modal')" class="btn btn-outline btn-sm">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: Credit Card & Installments -->
     <div id="credit-card-modal" class="modal-backdrop hidden">
         <div class="modal-box">
@@ -2225,7 +2266,7 @@
             if (e.key === 'Escape') {
                 toggleSettingsMenu(false);
                 if (autoSyncTipPopover) autoSyncTipPopover.classList.add('hidden');
-                ['cash-on-hand-modal', 'monthly-balance-note-modal', 'eod-declare-modal', 'transaction-modal', 'debit-bank-modal', 'credit-card-modal',
+                ['cash-on-hand-modal', 'monthly-balance-note-modal', 'eod-declare-modal', 'transaction-modal', 'debit-bank-modal', 'account-statement-modal', 'credit-card-modal',
                  'pay-installment-modal', 'change-password-modal', 'categories-modal', 'backup-restore-modal',
                  'goal-modal', 'adjust-goal-modal', 'recurring-modal', 'confirm-modal'].forEach(closeModal);
                 return;
@@ -2822,6 +2863,92 @@
                 renderAll();
                 showToast('Debit bank deleted.', 'info');
             });
+        }
+
+        // Account Statement / Bank Transaction History (Date - Category - Description - Debit - Credit - Balance)
+        function openAccountStatementModal(accountId) {
+            let accountTitle = CASH_ACCOUNT_LABEL;
+            let accountSubtitle = 'Physical Wallet (Bills & Coins)';
+            let currentBalance = Number(budgetData.cashOnHand) || 0;
+
+            if (accountId !== CASH_ACCOUNT_ID) {
+                const bank = budgetData.debitBanks.find(b => b.id === accountId);
+                if (!bank) return;
+                accountTitle = bank.bankName;
+                accountSubtitle = bank.label || 'Debit Account / E-Wallet';
+                currentBalance = Number(bank.balance) || 0;
+            }
+
+            document.getElementById('stmt-modal-title').textContent = accountTitle;
+            document.getElementById('stmt-modal-subtitle').textContent = accountSubtitle;
+            document.getElementById('stmt-current-balance').textContent = formatPHP(currentBalance);
+
+            // Gather all transactions touching this account (including transfers)
+            const matched = budgetData.transactions.filter(tx => {
+                if (tx.flow === 'TRANSFER') {
+                    return tx.fromBankId === accountId || tx.toBankId === accountId;
+                }
+                return tx.bankId === accountId;
+            });
+
+            // Sort newest first to compute running balance backwards from currentBalance
+            matched.sort((a, b) => {
+                const dateCmp = (b.date || '').localeCompare(a.date || '');
+                if (dateCmp !== 0) return dateCmp;
+                return (b.id || '').localeCompare(a.id || '');
+            });
+
+            const tbody = document.getElementById('stmt-table-body');
+            const emptyState = document.getElementById('stmt-empty-state');
+
+            if (matched.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                let runningBal = currentBalance;
+                const rows = [];
+
+                matched.forEach(tx => {
+                    const amt = Number(tx.amount) || 0;
+                    let debitAmt = 0;
+                    let creditAmt = 0;
+                    let desc = tx.description || '';
+
+                    if (tx.flow === 'TRANSFER') {
+                        if (tx.fromBankId === accountId) {
+                            debitAmt = amt;
+                            desc = desc ? `${desc} (Transfer Out)` : (tx.accountLabel || 'Transfer Out');
+                        } else {
+                            creditAmt = amt;
+                            desc = desc ? `${desc} (Transfer In)` : (tx.accountLabel || 'Transfer In');
+                        }
+                    } else if (tx.flow === 'CREDIT') {
+                        creditAmt = amt;
+                    } else {
+                        debitAmt = amt;
+                    }
+
+                    const balanceAfterTx = runningBal;
+                    // Reverse the effect for the previous (older) row
+                    runningBal = runningBal - creditAmt + debitAmt;
+
+                    rows.push(`
+                        <tr>
+                            <td style="white-space: nowrap; font-size: 0.78rem;">${escapeHTML(tx.date || '')}</td>
+                            <td><span class="badge badge-neutral">${escapeHTML(tx.category || 'Others')}</span></td>
+                            <td style="min-width: 9rem;">${desc ? escapeHTML(desc) : '<span class="text-muted">—</span>'}</td>
+                            <td style="text-align: right; white-space: nowrap; font-weight: 700;" class="text-rose">${debitAmt > 0 ? formatPHP(debitAmt) : '<span class="text-muted">—</span>'}</td>
+                            <td style="text-align: right; white-space: nowrap; font-weight: 700;" class="text-emerald">${creditAmt > 0 ? formatPHP(creditAmt) : '<span class="text-muted">—</span>'}</td>
+                            <td style="text-align: right; white-space: nowrap; font-weight: 800;">${formatPHP(balanceAfterTx)}</td>
+                        </tr>
+                    `);
+                });
+
+                tbody.innerHTML = rows.join('');
+            }
+
+            openModal('account-statement-modal');
         }
 
         // Credit Cards & Installments
@@ -3927,19 +4054,19 @@
                 debitGrid.innerHTML = `<div class="card text-muted" style="grid-column: 1 / -1; text-align: center; padding: 2rem;">No debit banks or e-wallets added yet.</div>`;
             } else {
                 debitGrid.innerHTML = budgetData.debitBanks.map(b => `
-                    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;">
+                    <div class="card" onclick="openAccountStatementModal('${b.id}')" style="display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; cursor: pointer;" title="Click to view transaction history">
                         <div class="flex-between" style="align-items: flex-start; flex-wrap: nowrap;">
                             <div>
                                 <h3 style="font-weight: 800; font-size: 1rem;">${escapeHTML(b.bankName)}</h3>
                                 <p class="text-muted" style="font-size: 0.78rem;">${escapeHTML(b.label)}</p>
                             </div>
-                            <div style="display: flex; gap: 0.2rem;">
+                            <div style="display: flex; gap: 0.2rem;" onclick="event.stopPropagation()">
                                 <button onclick="openDebitModal('${b.id}')" class="icon-btn" title="Edit">✎</button>
                                 <button onclick="deleteDebitBank('${b.id}')" class="icon-btn danger" title="Delete">🗑</button>
                             </div>
                         </div>
                         <div class="flex-between" style="border-top: 1px solid #f1f5f9; padding-top: 0.65rem;">
-                            <span class="kpi-label">Balance</span>
+                            <span class="kpi-label">Balance • <span class="text-sky">View History →</span></span>
                             <strong style="font-size: 1.15rem; font-weight: 800;">${formatPHP(b.balance)}</strong>
                         </div>
                     </div>
