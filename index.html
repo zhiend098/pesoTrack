@@ -4049,6 +4049,101 @@
                 showToast(syncMsg || (id ? 'Transaction updated!' : 'Transaction saved!'), syncMsg ? 'sync' : 'success');
             });
         }
+
+        // =====================================================================
+        // CREDIT CARDS & INSTALLMENTS CRUD
+        // =====================================================================
+        function addInstallmentRow(itemName = '', monthlyAmount = '', remainingMonths = '') {
+            const container = document.getElementById('installment-rows-container');
+            if (!container) return;
+            const row = document.createElement('div');
+            row.className = 'sub-box installment-row';
+            row.style.cssText = 'display: grid; grid-template-columns: 1.5fr 1fr 0.8fr auto; gap: 0.4rem; align-items: center; padding: 0.5rem;';
+            row.innerHTML = `
+                <input type="text" class="inst-name" placeholder="Item (e.g., iPhone)" value="${escapeHTML(itemName)}" required style="min-height: 2.1rem; font-size: 0.82rem;">
+                <input type="number" class="inst-monthly" step="0.01" min="0.01" placeholder="₱/mo" value="${monthlyAmount}" required style="min-height: 2.1rem; font-size: 0.82rem;">
+                <input type="number" class="inst-months" min="1" step="1" placeholder="Mos" value="${remainingMonths}" required style="min-height: 2.1rem; font-size: 0.82rem;">
+                <button type="button" class="icon-btn danger" onclick="this.parentElement.remove()" title="Remove row">×</button>
+            `;
+            container.appendChild(row);
+        }
+
+        function openCreditCardModal(ccId = null) {
+            const isEdit = Boolean(ccId);
+            document.getElementById('cc-modal-title').textContent = isEdit ? 'Edit Credit Card & Installments' : 'Add Credit Card & Installments';
+            const container = document.getElementById('installment-rows-container');
+            if (container) container.innerHTML = '';
+
+            if (isEdit) {
+                const cc = budgetData.creditCards.find(c => c.id === ccId);
+                if (!cc) return;
+                document.getElementById('cc-id').value = cc.id;
+                document.getElementById('cc-bank-name').value = cc.bankName || '';
+                document.getElementById('cc-limit').value = cc.limit || '';
+                const insts = cc.installments || [];
+                if (insts.length > 0) {
+                    insts.forEach(i => addInstallmentRow(i.itemName, i.monthlyAmount, i.remainingMonths));
+                }
+            } else {
+                document.getElementById('cc-id').value = '';
+                document.getElementById('cc-bank-name').value = '';
+                document.getElementById('cc-limit').value = '';
+                addInstallmentRow();
+            }
+
+            openModal('credit-card-modal');
+        }
+
+        function deleteCreditCard(ccId) {
+            const cc = budgetData.creditCards.find(c => c.id === ccId);
+            if (!cc) return;
+            confirmDelete('Delete Credit Card?', `Remove "${cc.bankName}" and all its installment plans?`, () => {
+                budgetData.creditCards = budgetData.creditCards.filter(c => c.id !== ccId);
+                saveBudgetData();
+                renderAll();
+                showToast('Credit card deleted.', 'info');
+            });
+        }
+
+        const addInstRowBtn = document.getElementById('add-installment-row-btn');
+        if (addInstRowBtn) {
+            addInstRowBtn.addEventListener('click', () => addInstallmentRow());
+        }
+
+        const ccForm = document.getElementById('credit-card-form');
+        if (ccForm) {
+            ccForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                const id = document.getElementById('cc-id').value;
+                const bankName = document.getElementById('cc-bank-name').value.trim();
+                const limitVal = parseFloat(document.getElementById('cc-limit').value);
+                const limit = isNaN(limitVal) || limitVal < 0 ? 0 : limitVal;
+                if (!bankName) return;
+
+                const installments = [];
+                document.querySelectorAll('#installment-rows-container .installment-row').forEach(row => {
+                    const itemName = row.querySelector('.inst-name')?.value.trim();
+                    const monthlyAmount = parseFloat(row.querySelector('.inst-monthly')?.value) || 0;
+                    const remainingMonths = parseInt(row.querySelector('.inst-months')?.value, 10) || 0;
+                    if (itemName && monthlyAmount > 0 && remainingMonths > 0) {
+                        installments.push({ id: generateId('inst'), itemName, monthlyAmount, remainingMonths });
+                    }
+                });
+
+                const ccObj = { id: id || generateId('cc'), bankName, limit, installments };
+                if (id) {
+                    const idx = budgetData.creditCards.findIndex(c => c.id === id);
+                    if (idx !== -1) budgetData.creditCards[idx] = ccObj;
+                } else {
+                    budgetData.creditCards.push(ccObj);
+                }
+
+                saveBudgetData();
+                closeModal('credit-card-modal');
+                renderAll();
+                showToast(id ? 'Credit card updated!' : 'Credit card added!');
+            });
+        }
     </script>
 </body>
 </html>
