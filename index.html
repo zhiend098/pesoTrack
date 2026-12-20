@@ -7,6 +7,9 @@
     <meta name="description" content="PesoTrack - Offline Personal Budget, Cash on Hand, Banks & Installments Tracker in PHP (₱)">
     <title>PesoTrack — Offline Personal Budget, Cash & Installments (₱)</title>
 
+    <!-- Inline SVG Favicon (prevents 404 favicon.ico error) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='Arial,sans-serif' font-size='38' font-weight='bold'%3E%E2%82%B1%3C/text%3E%3C/svg%3E">
+
     <!-- PWA Manifest -->
     <link rel="manifest" href="manifest.json">
 
@@ -3230,118 +3233,152 @@
             }
         }
 
-        function renderPlanningTab() {
-            const monthPicker = document.getElementById('budget-month-picker');
-            const selectedM = monthPicker.value || getCurrentMonthString();
-            const months = new Set([getCurrentMonthString()]);
-            budgetData.transactions.forEach(t => { if (t.date && t.date.length >= 7) months.add(t.date.slice(0, 7)); });
-            monthPicker.innerHTML = '';
-            [...months].sort().reverse().forEach(m => {
-                const opt = document.createElement('option');
-                opt.value = m;
-                opt.textContent = formatMonthLabel(m);
-                if (m === selectedM) opt.selected = true;
-                monthPicker.appendChild(opt);
-            });
-            monthPicker.onchange = renderPlanningTab;
+        function renderOverview() {
+            const cashOnHand = Number(budgetData.cashOnHand) || 0;
+            const totalDebitBanks = budgetData.debitBanks.reduce((s, b) => s + (Number(b.balance) || 0), 0);
+            const totalCreditLiabilities = budgetData.creditCards.reduce((s, c) => {
+                const insts = c.installments || [];
+                return s + insts.reduce((sum, i) => sum + ((Number(i.monthlyAmount) || 0) * (Number(i.remainingMonths) || 0)), 0);
+            }, 0);
+            const totalMonthlyAmort = budgetData.creditCards.reduce((s, c) => {
+                const insts = c.installments || [];
+                return s + insts.reduce((sum, i) => sum + (Number(i.monthlyAmount) || 0), 0);
+            }, 0);
 
-            populateCategoryDropdown(document.getElementById('budget-category-select'));
+            let totalIncome = 0, totalExpense = 0;
+            let incomeCount = 0, expenseCount = 0;
+            const expenseByCat = {};
 
-            const activeMonth = monthPicker.value || getCurrentMonthString();
-            const spentByCat = {};
-            budgetData.transactions.forEach(t => {
-                if (t.flow === 'DEBIT' && t.date && t.date.startsWith(activeMonth)) {
-                    spentByCat[t.category] = (spentByCat[t.category] || 0) + (Number(t.amount) || 0);
+            budgetData.transactions.forEach(tx => {
+                const amt = Number(tx.amount) || 0;
+                if (tx.flow === 'CREDIT') {
+                    totalIncome += amt;
+                    incomeCount++;
+                } else if (tx.flow === 'DEBIT') {
+                    totalExpense += amt;
+                    expenseCount++;
+                    const cat = tx.category || 'Others';
+                    expenseByCat[cat] = (expenseByCat[cat] || 0) + amt;
                 }
             });
 
-            const bGrid = document.getElementById('budgets-progress-grid');
-            const bEntries = Object.entries(budgetData.categoryBudgets);
-            if (bEntries.length === 0) {
-                bGrid.innerHTML = `<p class="text-muted" style="grid-column: 1 / -1; text-align: center; padding: 1.25rem;">No monthly category budgets set yet.</p>`;
+            const netAvailable = cashOnHand + totalDebitBanks;
+            const netAfterCC = netAvailable - totalCreditLiabilities;
+
+            // Update KPI Cards
+            document.getElementById('kpi-cash-on-hand').textContent = formatPHP(cashOnHand);
+            document.getElementById('kpi-debit-banks').textContent = formatPHP(totalDebitBanks);
+            document.getElementById('kpi-debit-count').textContent = `${budgetData.debitBanks.length} active debit account${budgetData.debitBanks.length === 1 ? '' : 's'}`;
+            document.getElementById('kpi-credit-liabilities').textContent = formatPHP(totalCreditLiabilities);
+            document.getElementById('kpi-monthly-amort').textContent = `Monthly: ${formatPHP(totalMonthlyAmort)}/mo`;
+            document.getElementById('kpi-total-income').textContent = formatPHP(totalIncome);
+            document.getElementById('kpi-income-count').textContent = `${incomeCount} credit/gain entr${incomeCount === 1 ? 'y' : 'ies'}`;
+            document.getElementById('kpi-total-expense').textContent = formatPHP(totalExpense);
+            document.getElementById('kpi-expense-count').textContent = `${expenseCount} debit/loss entr${expenseCount === 1 ? 'y' : 'ies'}`;
+            document.getElementById('kpi-net-worth').textContent = formatPHP(netAvailable);
+            document.getElementById('kpi-net-after-cc').textContent = `After CC Installments: ${formatPHP(netAfterCC)}`;
+
+            // Update Auto-Sync & Privacy UI
+            const autoSyncToggle = document.getElementById('autosync-toggle');
+            if (autoSyncToggle) autoSyncToggle.checked = Boolean(budgetData.autoSyncBanks);
+            updateAutoSyncStatusUI();
+            updatePrivacyButtonUI();
+
+            // Daily & Monthly Reconciliation
+            if (typeof renderDailyReconciliation === 'function') renderDailyReconciliation();
+            if (typeof renderMonthlyStatementAnalysis === 'function') renderMonthlyStatementAnalysis();
+
+            // Category Breakdown
+            document.getElementById('breakdown-total-label').textContent = `Total: ${formatPHP(totalExpense)}`;
+            const breakdownList = document.getElementById('category-breakdown-list');
+            const catEntries = Object.entries(expenseByCat).sort((a, b) => b[1] - a[1]);
+            if (catEntries.length === 0) {
+                breakdownList.innerHTML = `<p class="text-muted" style="font-size: 0.84rem; text-align: center; padding: 1rem 0;">No debit (loss) entries recorded yet.</p>`;
             } else {
-                bGrid.innerHTML = bEntries.map(([cat, limit]) => {
-                    const spent = spentByCat[cat] || 0;
-                    const pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : 0;
-                    const over = spent > limit;
-                    const color = over ? 'var(--rose)' : pct >= 80 ? 'var(--amber)' : 'var(--emerald)';
+                breakdownList.innerHTML = catEntries.map(([cat, amt]) => {
+                    const pct = totalExpense > 0 ? Math.round((amt / totalExpense) * 100) : 0;
                     return `
-                        <div class="sub-box" style="display: flex; flex-direction: column; gap: 0.45rem;">
-                            <div class="flex-between">
-                                <strong style="font-size: 0.88rem;">${escapeHTML(cat)}</strong>
-                                <button onclick="removeCategoryBudget('${escapeHTML(cat)}')" class="text-muted" title="Remove">✕</button>
-                            </div>
-                            <div class="flex-between" style="font-size: 0.78rem;">
-                                <span>Spent: <strong class="${over ? 'text-rose' : ''}">${formatPHP(spent)}</strong> / ${formatPHP(limit)}</span>
-                                <strong class="${over ? 'text-rose' : ''}">${Math.round((spent / limit) * 100)}%</strong>
+                        <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                            <div class="flex-between" style="font-size: 0.82rem;">
+                                <strong style="color: var(--text-primary);">${escapeHTML(cat)}</strong>
+                                <span><strong>${formatPHP(amt)}</strong> <span class="text-muted">(${pct}%)</span></span>
                             </div>
                             <div class="progress-track">
-                                <div class="progress-fill" style="width: ${pct}%; background: ${color};"></div>
+                                <div class="progress-fill" style="width: ${pct}%; background: var(--rose);"></div>
                             </div>
                         </div>
                     `;
                 }).join('');
             }
 
-            // Goals
-            const gGrid = document.getElementById('goals-grid');
-            if (budgetData.savingsGoals.length === 0) {
-                gGrid.innerHTML = `<p class="text-muted" style="grid-column: 1 / -1; text-align: center; padding: 1.25rem;">No savings goals yet.</p>`;
+            // Recent Ledger Activity (Top 5)
+            const recentBody = document.getElementById('recent-transactions-body');
+            const recentTxs = [...budgetData.transactions]
+                .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.id || '').localeCompare(a.id || ''))
+                .slice(0, 5);
+            if (recentTxs.length === 0) {
+                recentBody.innerHTML = `<tr><td colspan="3" class="text-muted" style="text-align: center; padding: 1.5rem;">No transactions logged yet.</td></tr>`;
             } else {
-                gGrid.innerHTML = budgetData.savingsGoals.map(g => {
-                    const saved = Number(g.savedAmount) || 0;
-                    const target = Number(g.targetAmount) || 1;
-                    const pct = Math.min(100, Math.round((saved / target) * 100));
+                recentBody.innerHTML = recentTxs.map(tx => {
+                    const isCredit = tx.flow === 'CREDIT';
+                    const isTransfer = tx.flow === 'TRANSFER';
+                    const amtClass = isCredit ? 'text-emerald' : isTransfer ? 'text-sky' : 'text-rose';
+                    const prefix = isCredit ? '+' : isTransfer ? '⇄ ' : '-';
+                    const title = tx.description ? escapeHTML(tx.description) : escapeHTML(tx.category || 'Others');
                     return `
-                        <div class="sub-box" style="display: flex; flex-direction: column; justify-content: space-between; gap: 0.65rem;">
-                            <div>
-                                <div class="flex-between">
-                                    <strong style="font-size: 0.9rem;">${escapeHTML(g.name)}</strong>
-                                    <div>
-                                        <button onclick="openGoalModal('${g.id}')" class="icon-btn" title="Edit">✎</button>
-                                        <button onclick="deleteGoal('${g.id}')" class="icon-btn danger" title="Delete">🗑</button>
-                                    </div>
-                                </div>
-                                <p class="text-muted" style="font-size: 0.74rem;">${g.targetDate ? `Target: ${escapeHTML(g.targetDate)}` : 'Flexible target'}</p>
-                            </div>
-                            <div>
-                                <div class="flex-between" style="font-size: 0.78rem; margin-bottom: 0.3rem;">
-                                    <strong class="text-indigo">${formatPHP(saved)}</strong>
-                                    <span class="text-muted">of ${formatPHP(target)} (${pct}%)</span>
-                                </div>
-                                <div class="progress-track">
-                                    <div class="progress-fill" style="width: ${pct}%; background: var(--indigo);"></div>
-                                </div>
-                            </div>
-                            <div class="grid-2" style="gap: 0.45rem;">
-                                <button onclick="openAdjustGoalModal('${g.id}', 'ADD')" class="btn btn-indigo-soft btn-sm">+ Add</button>
-                                <button onclick="openAdjustGoalModal('${g.id}', 'WITHDRAW')" class="btn btn-outline btn-sm">− Withdraw</button>
-                            </div>
-                        </div>
+                        <tr>
+                            <td>
+                                <div style="font-weight: 700; font-size: 0.83rem;">${title}</div>
+                                <div class="text-muted" style="font-size: 0.72rem;">${escapeHTML(tx.date || '')} • ${escapeHTML(tx.accountLabel || CASH_ACCOUNT_LABEL)}</div>
+                            </td>
+                            <td><span class="badge badge-neutral">${escapeHTML(tx.category || 'Others')}</span></td>
+                            <td style="text-align: right; font-weight: 800; white-space: nowrap;" class="${amtClass}">${prefix}${formatPHP(tx.amount)}</td>
+                        </tr>
                     `;
                 }).join('');
             }
 
-            // Recurring
-            const rGrid = document.getElementById('recurring-grid');
-            if (budgetData.recurringItems.length === 0) {
-                rGrid.innerHTML = `<p class="text-muted" style="grid-column: 1 / -1; text-align: center; padding: 1.25rem;">No recurring items saved yet.</p>`;
-            } else {
-                rGrid.innerHTML = budgetData.recurringItems.map(r => `
-                    <div class="sub-box flex-between">
-                        <div>
-                            <strong style="font-size: 0.88rem; display: block;">${escapeHTML(r.title)}</strong>
-                            <span class="text-muted" style="font-size: 0.74rem;">Due Day: ${r.dueDay} • ${escapeHTML(r.category)}</span>
-                            <strong class="${r.flow === 'CREDIT' ? 'text-emerald' : 'text-rose'}" style="display: block; font-size: 0.84rem; margin-top: 0.15rem;">
-                                ${r.flow === 'CREDIT' ? '+' : '-'}${formatPHP(r.amount)}
-                            </strong>
-                        </div>
-                        <div class="flex-row">
-                            <button onclick="logRecurringNow('${r.id}')" class="btn btn-primary btn-sm">Log Now</button>
-                            <button onclick="deleteRecurring('${r.id}')" class="icon-btn danger" title="Delete">🗑</button>
-                        </div>
+            // Cash on Hand & Debit Banks Snapshot
+            const debitList = document.getElementById('overview-debit-list');
+            const cashRow = `
+                <div class="sub-box flex-between" onclick="openAccountStatementModal('${CASH_ACCOUNT_ID}')" style="cursor: pointer; background: var(--emerald-light); border-color: var(--emerald-border);">
+                    <div>
+                        <strong style="font-size: 0.86rem; color: var(--emerald-dark);">${CASH_ACCOUNT_LABEL}</strong>
+                        <div class="text-muted" style="font-size: 0.72rem;">Physical Wallet • View History →</div>
                     </div>
-                `).join('');
+                    <strong class="text-emerald" style="font-size: 0.95rem;">${formatPHP(cashOnHand)}</strong>
+                </div>
+            `;
+            const bankRows = budgetData.debitBanks.map(b => `
+                <div class="sub-box flex-between" onclick="openAccountStatementModal('${b.id}')" style="cursor: pointer;">
+                    <div>
+                        <strong style="font-size: 0.86rem;">${escapeHTML(b.bankName)}</strong>
+                        <div class="text-muted" style="font-size: 0.72rem;">${escapeHTML(b.label || 'Account')} • View History →</div>
+                    </div>
+                    <strong style="font-size: 0.95rem;">${formatPHP(b.balance)}</strong>
+                </div>
+            `).join('');
+            debitList.innerHTML = cashRow + bankRows;
+
+            // Credit Card Installments Snapshot
+            const creditList = document.getElementById('overview-credit-list');
+            if (budgetData.creditCards.length === 0) {
+                creditList.innerHTML = `<p class="text-muted" style="font-size: 0.84rem; text-align: center; padding: 1rem 0;">No credit cards or installments added yet.</p>`;
+            } else {
+                creditList.innerHTML = budgetData.creditCards.map(c => {
+                    const insts = c.installments || [];
+                    const monthly = insts.reduce((s, i) => s + (Number(i.monthlyAmount) || 0), 0);
+                    const totalRem = insts.reduce((s, i) => s + ((Number(i.monthlyAmount) || 0) * (Number(i.remainingMonths) || 0)), 0);
+                    return `
+                        <div class="sub-box flex-between">
+                            <div>
+                                <strong style="font-size: 0.86rem;">${escapeHTML(c.bankName)}</strong>
+                                <div class="text-muted" style="font-size: 0.72rem;">${insts.length} active plan${insts.length === 1 ? '' : 's'} • ${formatPHP(monthly)}/mo</div>
+                            </div>
+                            <strong class="text-amber" style="font-size: 0.95rem;">${formatPHP(totalRem)}</strong>
+                        </div>
+                    `;
+                }).join('');
             }
         }
 
