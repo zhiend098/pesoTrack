@@ -1285,6 +1285,43 @@
                         <div>
                             <span class="kpi-label text-emerald">Physical Wallet</span>
                             <h2 style="font-size: 1.2rem; font-weight: 800; margin-top: 0.15rem;">Cash on Hand (Physical)</h2>
+                            <p class="text-muted" style="font-size: 0.78rem; margin-top: 0.15rem;">Physical bills &amp; coins on hand. Click to view history or edit balance.</p>
+                        </div>
+                        <div style="text-align: right;">
+                            <div class="kpi-value text-emerald" id="banks-cash-on-hand" style="margin-top: 0;">₱0.00</div>
+                            <div class="flex-row" style="justify-content: flex-end; margin-top: 0.45rem;">
+                                <button type="button" onclick="openAccountStatementModal('CASH_ON_HAND')" class="btn btn-outline btn-sm">View History</button>
+                                <button type="button" onclick="openCashOnHandModal()" class="btn btn-primary btn-sm">Edit Cash</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Debit Banks & Digital Wallets -->
+                <div class="card">
+                    <div class="flex-between" style="margin-bottom: 0.9rem;">
+                        <div>
+                            <h2 style="font-size: 1rem; font-weight: 800;">Debit Banks &amp; Digital Wallets</h2>
+                            <p class="text-muted" style="font-size: 0.76rem;">Click any account card to open its full transaction statement &amp; running balance.</p>
+                        </div>
+                        <button type="button" onclick="openDebitModal()" class="btn btn-sky btn-sm">+ Add Debit Bank</button>
+                    </div>
+                    <div id="banks-debit-grid" class="grid-3"></div>
+                </div>
+
+                <!-- Credit Cards & Installments -->
+                <div class="card">
+                    <div class="flex-between" style="margin-bottom: 0.9rem;">
+                        <div>
+                            <h2 style="font-size: 1rem; font-weight: 800;">Credit Cards &amp; Installments</h2>
+                            <p class="text-muted" style="font-size: 0.76rem;">Track remaining monthly installment plans and amortization schedules.</p>
+                        </div>
+                        <button type="button" onclick="openCreditCardModal()" class="btn btn-amber btn-sm">+ Add Credit Card</button>
+                    </div>
+                    <div id="banks-credit-grid" class="grid-2"></div>
+                </div>
+            </section>
+
             <!-- ==================== TAB 4: ANALYTICS & GRAPHS ==================== -->
             <section id="tab-planning" class="hidden fade-in" style="display: flex; flex-direction: column; gap: 1.25rem;">
                 <div class="flex-between">
@@ -2431,9 +2468,9 @@
             document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
             document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
 
-            if (tabName === 'transactions') renderTransactions();
-            if (tabName === 'banks') renderBanksAndCards();
-            if (tabName === 'planning') renderPlanningTab();
+            if (tabName === 'transactions' && typeof renderTransactions === 'function') renderTransactions();
+            if (tabName === 'banks' && typeof renderBanksAndCards === 'function') renderBanksAndCards();
+            if (tabName === 'planning' && typeof renderPlanningTab === 'function') renderPlanningTab();
         }
 
         document.querySelectorAll('[data-tab]').forEach(btn => {
@@ -3662,50 +3699,69 @@
             }
         }
 
-        // Ensure renderPlanningTab is defined safely
-        function renderPlanningTab() {
-            const monthPicker = document.getElementById('budget-month-picker');
-            if (!monthPicker) return;
-            const currentYM = monthPicker.value || getCurrentMonthString();
-            const months = getAvailableAnalysisMonths().reverse();
-            monthPicker.innerHTML = months.map(m =>
-                `<option value="${m}" ${m === currentYM ? 'selected' : ''}>${formatMonthLabel(m)}</option>`
-            ).join('');
-            monthPicker.onchange = renderPlanningTab;
+        // Render Banks & Credit Cards Tab
+        function renderBanksAndCards() {
+            const cashEl = document.getElementById('banks-cash-on-hand');
+            if (cashEl) cashEl.textContent = formatPHP(Number(budgetData.cashOnHand) || 0);
 
-            const catSelect = document.getElementById('budget-category-select');
-            if (catSelect) {
-                catSelect.innerHTML = budgetData.categories.map(c =>
-                    `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`
-                ).join('');
+            const debitGrid = document.getElementById('banks-debit-grid');
+            if (debitGrid) {
+                if (budgetData.debitBanks.length === 0) {
+                    debitGrid.innerHTML = `<p class="text-muted" style="grid-column: 1 / -1; font-size: 0.84rem; text-align: center; padding: 1.5rem 0;">No debit banks or e-wallets added yet. Click "+ Add Debit Bank" to start.</p>`;
+                } else {
+                    debitGrid.innerHTML = budgetData.debitBanks.map(b => `
+                        <div class="sub-box" onclick="openAccountStatementModal('${b.id}')" style="cursor: pointer; display: flex; flex-direction: column; gap: 0.65rem;">
+                            <div class="flex-between" style="align-items: flex-start;">
+                                <div>
+                                    <strong style="font-size: 0.95rem;">${escapeHTML(b.bankName)}</strong>
+                                    <div class="text-muted" style="font-size: 0.74rem;">${escapeHTML(b.label || 'Account')}</div>
+                                </div>
+                                <div class="flex-row" style="gap: 0.15rem;" onclick="event.stopPropagation();">
+                                    <button type="button" onclick="openDebitModal('${b.id}')" class="icon-btn" title="Edit Bank">✎</button>
+                                    <button type="button" onclick="deleteDebitBank('${b.id}')" class="icon-btn danger" title="Delete Bank">🗑</button>
+                                </div>
+                            </div>
+                            <div class="flex-between" style="border-top: 1px solid var(--border-color); padding-top: 0.5rem;">
+                                <span class="text-sky" style="font-size: 0.74rem; font-weight: 700;">View Statement →</span>
+                                <strong class="text-sky" style="font-size: 1.1rem;">${formatPHP(b.balance)}</strong>
+                            </div>
+                        </div>
+                    `).join('');
+                }
             }
 
-            const budgetsGrid = document.getElementById('budgets-progress-grid');
-            if (budgetsGrid) {
-                const entries = Object.entries(budgetData.categoryBudgets || {});
-                if (entries.length === 0) {
-                    budgetsGrid.innerHTML = `<p class="text-muted" style="grid-column: 1 / -1; font-size: 0.84rem; text-align: center; padding: 1rem 0;">No monthly category limits set yet.</p>`;
+            const creditGrid = document.getElementById('banks-credit-grid');
+            if (creditGrid) {
+                if (budgetData.creditCards.length === 0) {
+                    creditGrid.innerHTML = `<p class="text-muted" style="grid-column: 1 / -1; font-size: 0.84rem; text-align: center; padding: 1.5rem 0;">No credit cards or installments added yet. Click "+ Add Credit Card" to track plans.</p>`;
                 } else {
-                    const spentMap = {};
-                    budgetData.transactions.forEach(tx => {
-                        if (tx.flow === 'DEBIT' && tx.date && tx.date.startsWith(currentYM)) {
-                            const cat = tx.category || 'Others';
-                            spentMap[cat] = (spentMap[cat] || 0) + (Number(tx.amount) || 0);
-                        }
-                    });
-                    budgetsGrid.innerHTML = entries.map(([cat, limit]) => {
-                        const lim = Number(limit) || 0;
-                        const spent = spentMap[cat] || 0;
-                        const pct = lim > 0 ? Math.min(100, Math.round((spent / lim) * 100)) : 0;
-                        const barColor = spent > lim ? 'var(--rose)' : pct >= 80 ? 'var(--amber)' : 'var(--emerald)';
-                        return `
-                            <div class="sub-box">
-                                <div class="flex-between" style="font-size: 0.82rem; margin-bottom: 0.35rem;">
-                                    <strong>${escapeHTML(cat)}</strong>
-                                    <span class="${spent > lim ? 'text-rose' : 'text-muted'}">${formatPHP(spent)} / ${formatPHP(lim)} (${pct}%)</span>
+                    creditGrid.innerHTML = budgetData.creditCards.map(c => {
+                        const insts = c.installments || [];
+                        const monthly = insts.reduce((s, i) => s + (Number(i.monthlyAmount) || 0), 0);
+                        const totalRem = insts.reduce((s, i) => s + ((Number(i.monthlyAmount) || 0) * (Number(i.remainingMonths) || 0)), 0);
+                        const instHTML = insts.length === 0
+                            ? `<p class="text-muted" style="font-size: 0.76rem;">No active installment plans.</p>`
+                            : insts.map(i => `
+                                <div class="flex-between" style="font-size: 0.78rem; padding: 0.45rem 0.6rem; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                                    <div>
+                                        <strong>${escapeHTML(i.itemName || 'Installment')}</strong>
+                                        <div class="text-muted" style="font-size: 0.7rem;">${Number(i.remainingMonths) || 0} mos left • ${formatPHP(i.monthlyAmount)}/mo</div>
+                                    </div>
+                                    <strong class="text-amber">${formatPHP((Number(i.monthlyAmount) || 0) * (Number(i.remainingMonths) || 0))}</strong>
                                 </div>
-                                <div class="progress-track">
-                                    <div class="progress-fill" style="width: ${pct}%; background: ${barColor};"></div>
+                            `).join('');
+
+                        return `
+                            <div class="sub-box" style="display: flex; flex-direction: column; gap: 0.65rem;">
+                                <div class="flex-between">
+                                    <div>
+                                        <strong style="font-size: 0.95rem;">${escapeHTML(c.bankName)}</strong>
+                                        <div class="text-muted" style="font-size: 0.74rem;">${c.limit ? `Limit: ${formatPHP(c.limit)}` : 'No limit set'} • ${formatPHP(monthly)}/mo</div>
+                                    </div>
+                                    <strong class="text-amber" style="font-size: 1.05rem;">${formatPHP(totalRem)}</strong>
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+                                    ${instHTML}
                                 </div>
                             </div>
                         `;
