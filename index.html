@@ -1627,6 +1627,15 @@
                     <label class="field-label" for="debit-bank-balance">Current Balance (₱)</label>
                     <input type="number" id="debit-bank-balance" step="0.01" min="0" required placeholder="0.00">
                 </div>
+                <div id="debit-auto-log-wrap" class="hidden sub-box" style="background: var(--emerald-light); border-color: var(--emerald-border);">
+                    <label style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.78rem; cursor: pointer;">
+                        <input type="checkbox" id="debit-auto-log-interest" checked style="width: 1rem; height: 1rem; margin-top: 0.1rem; accent-color: var(--emerald);">
+                        <div>
+                            <strong class="text-emerald" style="display: block;">Auto-log balance difference to Ledger</strong>
+                            <span id="debit-auto-log-preview" class="text-muted">If your new balance is higher, logs a Credit (Daily Interest). If lower, logs a Debit (Adjustment).</span>
+                        </div>
+                    </label>
+                </div>
                 <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
                     <button type="button" onclick="closeModal('debit-bank-modal')" class="btn btn-ghost">Cancel</button>
                     <button type="submit" class="btn btn-sky">Save Account</button>
@@ -3050,9 +3059,37 @@
         }
 
         // Debit Banks CRUD
+        function updateDebitAutoLogPreview() {
+            const id = document.getElementById('debit-bank-id').value;
+            const wrap = document.getElementById('debit-auto-log-wrap');
+            const preview = document.getElementById('debit-auto-log-preview');
+            if (!id || !wrap || !preview) return;
+            const bank = budgetData.debitBanks.find(b => b.id === id);
+            if (!bank) return;
+            const newBal = parseFloat(document.getElementById('debit-bank-balance').value);
+            if (isNaN(newBal)) {
+                preview.textContent = 'Enter the new balance to see the difference.';
+                return;
+            }
+            const diff = Math.round((newBal - (Number(bank.balance) || 0)) * 100) / 100;
+            if (Math.abs(diff) < 0.01) {
+                preview.textContent = 'No balance change — nothing will be logged.';
+            } else if (diff > 0) {
+                preview.innerHTML = `Will auto-log <strong class="text-emerald">+${formatPHP(diff)} Credit</strong> as <strong>Daily Interest</strong>.`;
+            } else {
+                preview.innerHTML = `Will auto-log <strong class="text-rose">-${formatPHP(Math.abs(diff))} Debit</strong> as <strong>Bank Fee / Adjustment</strong>.`;
+            }
+        }
+
+        const debitBalInput = document.getElementById('debit-bank-balance');
+        if (debitBalInput) {
+            debitBalInput.addEventListener('input', updateDebitAutoLogPreview);
+        }
+
         function openDebitModal(bankId = null) {
             const isEdit = Boolean(bankId);
             document.getElementById('debit-modal-title').textContent = isEdit ? 'Edit Debit Bank' : 'Add Debit Bank / Wallet';
+            const autoLogWrap = document.getElementById('debit-auto-log-wrap');
             if (isEdit) {
                 const bank = budgetData.debitBanks.find(b => b.id === bankId);
                 if (!bank) return;
@@ -3060,11 +3097,17 @@
                 document.getElementById('debit-bank-name').value = bank.bankName;
                 document.getElementById('debit-bank-label').value = bank.label;
                 document.getElementById('debit-bank-balance').value = bank.balance;
+                if (autoLogWrap) {
+                    autoLogWrap.classList.remove('hidden');
+                    document.getElementById('debit-auto-log-interest').checked = true;
+                    updateDebitAutoLogPreview();
+                }
             } else {
                 document.getElementById('debit-bank-id').value = '';
                 document.getElementById('debit-bank-name').value = '';
                 document.getElementById('debit-bank-label').value = 'Savings';
                 document.getElementById('debit-bank-balance').value = '';
+                if (autoLogWrap) autoLogWrap.classList.add('hidden');
             }
             openModal('debit-bank-modal');
         }
@@ -3077,16 +3120,46 @@
             const balance = parseFloat(document.getElementById('debit-bank-balance').value);
             if (!bankName || isNaN(balance) || balance < 0) return;
 
+            let loggedMsg = '';
             if (id) {
                 const idx = budgetData.debitBanks.findIndex(b => b.id === id);
-                if (idx !== -1) budgetData.debitBanks[idx] = { id, bankName, label: label || 'Account', balance };
+                if (idx !== -1) {
+                    const oldBalance = Number(budgetData.debitBanks[idx].balance) || 0;
+                    const diff = Math.round((balance - oldBalance) * 100) / 100;
+                    const shouldAutoLog = document.getElementById('debit-auto-log-interest')?.checked;
+
+                    budgetData.debitBanks[idx] = { id, bankName, label: label || 'Account', balance };
+
+                    if (shouldAutoLog && Math.abs(diff) >= 0.01) {
+                        const isGain = diff > 0;
+                        const catName = isGain ? 'Interest Earned' : 'Others';
+                        if (isGain && !budgetData.categories.includes(catName)) {
+                            budgetData.categories.push(catName);
+                        }
+                        const txObj = {
+                            id: generateId('tx'),
+                            flow: isGain ? 'CREDIT' : 'DEBIT',
+                            amount: Math.abs(diff),
+                            date: getTodayDateString(),
+                            category: catName,
+                            description: isGain ? `Daily Interest (${bankName})` : `Balance Adjustment / Fee (${bankName})`,
+                            bankId: id,
+                            accountLabel: `${bankName} (${label || 'Account'})`,
+                            autoSynced: Boolean(budgetData.autoSyncBanks)
+                        };
+                        budgetData.transactions.push(txObj);
+                        loggedMsg = isGain
+                            ? ` + Auto-logged ${formatPHP(Math.abs(diff))} Daily Interest!`
+                            : ` + Auto-logged -${formatPHP(Math.abs(diff))} Adjustment!`;
+                    }
+                }
             } else {
                 budgetData.debitBanks.push({ id: generateId('db'), bankName, label: label || 'Account', balance });
             }
             saveBudgetData();
             closeModal('debit-bank-modal');
             renderAll();
-            showToast(id ? 'Debit bank updated!' : 'Debit bank added!');
+            showToast((id ? 'Debit bank updated!' : 'Debit bank added!') + loggedMsg, loggedMsg ? 'sync' : 'success');
         });
 
         function deleteDebitBank(id) {
