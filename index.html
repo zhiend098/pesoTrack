@@ -3571,11 +3571,30 @@
                 trendMount.innerHTML = `<p class="text-muted" style="font-size: 0.84rem; text-align: center; padding: 3rem 0;">No daily debit data for ${formatMonthLabel(currentYM)}.</p>`;
             } else {
                 const maxDay = Math.max(1, ...dayKeys.map(k => dailyDebit[k]));
-                const tw = 420, th = 170, tpL = 16, tpR = 16, tpT = 16, tpB = 28;
+                const tw = 440, th = 185, tpL = 56, tpR = 16, tpT = 18, tpB = 30;
                 const innerW = tw - tpL - tpR;
                 const innerH = th - tpT - tpB;
+
+                const formatAxisVal = (val) => {
+                    if (budgetData.privacyMode) return '••••';
+                    if (val >= 1000000) return '₱' + (val / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+                    if (val >= 1000) return '₱' + (val / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+                    return '₱' + Math.round(val);
+                };
+
+                const yTicks = [0, 0.5, 1].map(ratio => {
+                    const val = maxDay * ratio;
+                    const y = tpT + innerH - ratio * innerH;
+                    return `
+                        <line x1="${tpL}" y1="${y.toFixed(1)}" x2="${tw - tpR}" y2="${y.toFixed(1)}"
+                            stroke="${ratio === 0 ? '#cbd5e1' : '#f1f5f9'}" stroke-width="${ratio === 0 ? '1.5' : '1'}"
+                            ${ratio === 0 ? '' : 'stroke-dasharray="4 4"'} />
+                        <text x="${tpL - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" font-weight="600" fill="#64748b">${escapeHTML(formatAxisVal(val))}</text>
+                    `;
+                }).join('');
+
                 const pts = dayKeys.map((k, idx) => {
-                    const x = dayKeys.length === 1 ? tw / 2 : tpL + (idx / (dayKeys.length - 1)) * innerW;
+                    const x = dayKeys.length === 1 ? tpL + innerW / 2 : tpL + (idx / (dayKeys.length - 1)) * innerW;
                     const y = tpT + innerH - (dailyDebit[k] / maxDay) * innerH;
                     return { x, y, day: k, val: dailyDebit[k] };
                 });
@@ -3587,12 +3606,13 @@
                     <circle cx="${p.x}" cy="${p.y}" r="4" fill="#e11d48" stroke="#fff" stroke-width="1.5">
                         <title>Day ${p.day}: ${formatPHP(p.val)}</title>
                     </circle>
-                    <text x="${p.x}" y="${th - 8}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#64748b">${escapeHTML(p.day)}</text>
+                    <text x="${p.x}" y="${th - 10}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#64748b">${escapeHTML(p.day)}</text>
                 `).join('');
 
                 trendMount.innerHTML = `
                     <svg viewBox="0 0 ${tw} ${th}" style="width: 100%; height: auto; display: block;">
-                        <line x1="${tpL}" y1="${tpT + innerH}" x2="${tw - tpR}" y2="${tpT + innerH}" stroke="#e2e8f0" stroke-width="1.5"/>
+                        <line x1="${tpL}" y1="${tpT}" x2="${tpL}" y2="${tpT + innerH}" stroke="#e2e8f0" stroke-width="1"/>
+                        ${yTicks}
                         ${areaPath ? `<path d="${areaPath}" fill="rgba(225, 29, 72, 0.1)"/>` : ''}
                         ${pts.length > 1 ? `<polyline points="${polyline}" fill="none" stroke="#e11d48" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
                         ${dots}
