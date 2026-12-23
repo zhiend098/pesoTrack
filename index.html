@@ -4042,6 +4042,100 @@
             }
         }
 
+        function getAccountLabelById(accountId) {
+            if (!accountId || accountId === CASH_ACCOUNT_ID) return CASH_ACCOUNT_LABEL;
+            const bank = budgetData.debitBanks.find(b => b.id === accountId);
+            if (bank) return `${bank.bankName} (${bank.label || 'Account'})`;
+            const cc = budgetData.creditCards.find(c => c.id === accountId);
+            if (cc) return `${cc.bankName} (Credit Card)`;
+            return 'General / Unassigned Wallet';
+        }
+
+        function populateTransactionSelects(selectedCategory = '', selectedAccountId = CASH_ACCOUNT_ID, selectedFromId = CASH_ACCOUNT_ID, selectedToId = '') {
+            // 1. Populate Categories
+            const catSel = document.getElementById('tx-category');
+            const customWrap = document.getElementById('tx-custom-cat-wrap');
+            const customInp = document.getElementById('tx-custom-category');
+            if (catSel) {
+                const cats = [...budgetData.categories];
+                catSel.innerHTML = '';
+                cats.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c;
+                    opt.textContent = c;
+                    catSel.appendChild(opt);
+                });
+                const customOpt = document.createElement('option');
+                customOpt.value = '__CUSTOM__';
+                customOpt.textContent = '+ Add Custom Category...';
+                catSel.appendChild(customOpt);
+
+                if (selectedCategory && cats.includes(selectedCategory)) {
+                    catSel.value = selectedCategory;
+                    if (customWrap) customWrap.classList.add('hidden');
+                } else if (selectedCategory) {
+                    const opt = document.createElement('option');
+                    opt.value = selectedCategory;
+                    opt.textContent = selectedCategory;
+                    catSel.insertBefore(opt, customOpt);
+                    catSel.value = selectedCategory;
+                    if (customWrap) customWrap.classList.add('hidden');
+                } else if (cats.length > 0) {
+                    catSel.value = cats[0];
+                    if (customWrap) customWrap.classList.add('hidden');
+                }
+                if (customInp) customInp.value = '';
+            }
+
+            // Build account options HTML (Cash on Hand + Debit Banks)
+            const buildAccountOptions = (includeCreditCards = false) => {
+                let html = `<option value="${CASH_ACCOUNT_ID}">${escapeHTML(CASH_ACCOUNT_LABEL)} (Physical)</option>`;
+                budgetData.debitBanks.forEach(b => {
+                    html += `<option value="${escapeHTML(b.id)}">${escapeHTML(b.bankName)} (${escapeHTML(b.label || 'Account')})</option>`;
+                });
+                if (includeCreditCards) {
+                    budgetData.creditCards.forEach(c => {
+                        html += `<option value="${escapeHTML(c.id)}">${escapeHTML(c.bankName)} (Credit Card)</option>`;
+                    });
+                }
+                return html;
+            };
+
+            // 2. Standard Account Selector
+            const accSel = document.getElementById('tx-account');
+            if (accSel) {
+                accSel.innerHTML = buildAccountOptions(true);
+                if (selectedAccountId && [...accSel.options].some(o => o.value === selectedAccountId)) {
+                    accSel.value = selectedAccountId;
+                } else {
+                    accSel.value = CASH_ACCOUNT_ID;
+                }
+            }
+
+            // 3. Transfer From / To Selectors
+            const fromSel = document.getElementById('tx-from-bank');
+            const toSel = document.getElementById('tx-to-bank');
+            const transferOpts = buildAccountOptions(false);
+            if (fromSel) {
+                fromSel.innerHTML = transferOpts;
+                if (selectedFromId && [...fromSel.options].some(o => o.value === selectedFromId)) {
+                    fromSel.value = selectedFromId;
+                } else {
+                    fromSel.value = CASH_ACCOUNT_ID;
+                }
+            }
+            if (toSel) {
+                toSel.innerHTML = transferOpts;
+                if (selectedToId && [...toSel.options].some(o => o.value === selectedToId)) {
+                    toSel.value = selectedToId;
+                } else if (budgetData.debitBanks.length > 0) {
+                    toSel.value = budgetData.debitBanks[0].id;
+                } else {
+                    toSel.value = CASH_ACCOUNT_ID;
+                }
+            }
+        }
+
         function openTransactionModal(txId = null) {
             const isEdit = Boolean(txId);
             document.getElementById('tx-modal-title').textContent = isEdit ? 'Edit Transaction' : 'Record Transaction';
@@ -4285,6 +4379,14 @@
                 renderAll();
                 showToast(id ? 'Credit card updated!' : 'Credit card added!');
             });
+        }
+
+        // Initialize App on Load
+        loadState();
+        if (isUserLoggedIn()) {
+            showAppShell();
+        } else {
+            showLoginScreen();
         }
     </script>
 </body>
