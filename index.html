@@ -4381,6 +4381,28 @@
             });
         }
 
+        // Ledger Filter & Search Listeners
+        const filterSearchEl = document.getElementById('filter-search');
+        if (filterSearchEl) {
+            filterSearchEl.addEventListener('input', renderTransactions);
+        }
+        ['filter-type', 'filter-category', 'filter-account', 'filter-month'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('change', renderTransactions);
+        });
+        const resetFiltersBtn = document.getElementById('reset-filters-btn');
+        if (resetFiltersBtn) {
+            resetFiltersBtn.addEventListener('click', () => {
+                if (filterSearchEl) filterSearchEl.value = '';
+                ['filter-type', 'filter-category', 'filter-account', 'filter-month'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = 'ALL';
+                });
+                renderTransactions();
+                showToast('Filters reset.', 'info');
+            });
+        }
+
         // Initialize App on Load
         loadState();
         if (isUserLoggedIn()) {
