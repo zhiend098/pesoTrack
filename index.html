@@ -3592,37 +3592,183 @@
                     </div>
                 </div>
             `;
-            const bankRows = budgetData.debitBanks.map(b => `
-                <div class="sub-box flex-between" onclick="openAccountStatementModal('${b.id}')" style="cursor: pointer;">
-                    <div>
-                        <strong style="font-size: 0.86rem;">${escapeHTML(b.bankName)}</strong>
-                        <div class="text-muted" style="font-size: 0.72rem;">${escapeHTML(b.label || 'Account')} • View History →</div>
-                    </div>
-                    <strong style="font-size: 0.95rem;">${formatPHP(b.balance)}</strong>
-                </div>
-            `).join('');
-            debitList.innerHTML = cashRow + bankRows;
 
-            // Credit Card Installments Snapshot
-            const creditList = document.getElementById('overview-credit-list');
-            if (budgetData.creditCards.length === 0) {
-                creditList.innerHTML = `<p class="text-muted" style="font-size: 0.84rem; text-align: center; padding: 1rem 0;">No credit cards or installments added yet.</p>`;
+            // 2. Category Spending Donut Chart (SVG)
+            const donutMount = document.getElementById('an-donut-chart-mount');
+            const catEntries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+            if (catEntries.length === 0 || monthDebit <= 0) {
+                donutMount.innerHTML = `<p class="text-muted" style="font-size: 0.84rem; text-align: center; padding: 2rem 0;">No Debit (Loss) entries for ${escapeHTML(formatMonthLabel(currentYM))} yet.</p>`;
             } else {
-                creditList.innerHTML = budgetData.creditCards.map(c => {
-                    const insts = c.installments || [];
-                    const monthly = insts.reduce((s, i) => s + (Number(i.monthlyAmount) || 0), 0);
-                    const totalRem = insts.reduce((s, i) => s + ((Number(i.monthlyAmount) || 0) * (Number(i.remainingMonths) || 0)), 0);
+                const r = 64, circ = 2 * Math.PI * r;
+                let offset = 0;
+                const slicesSVG = catEntries.map(([cat, amt], idx) => {
+                    const pct = amt / monthDebit;
+                    const dash = pct * circ;
+                    const color = ANALYTICS_COLORS[idx % ANALYTICS_COLORS.length];
+                    const svg = `<circle cx="90" cy="90" r="${r}" fill="transparent" stroke="${color}" stroke-width="26" stroke-dasharray="${dash} ${circ - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 90 90)"><title>${escapeHTML(cat)}: ${formatPHP(amt)} (${Math.round(pct * 100)}%)</title></circle>`;
+                    offset += dash;
+                    return svg;
+                }).join('');
+
+                const legendHTML = catEntries.slice(0, 6).map(([cat, amt], idx) => {
+                    const pct = Math.round((amt / monthDebit) * 100);
+                    const color = ANALYTICS_COLORS[idx % ANALYTICS_COLORS.length];
                     return `
-                        <div class="sub-box flex-between">
-                            <div>
-                                <strong style="font-size: 0.86rem;">${escapeHTML(c.bankName)}</strong>
-                                <div class="text-muted" style="font-size: 0.72rem;">${insts.length} active plan${insts.length === 1 ? '' : 's'} • ${formatPHP(monthly)}/mo</div>
+                        <div class="flex-between" style="font-size: 0.78rem; gap: 0.65rem;">
+                            <span style="display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0;">
+                                <span style="width: 0.65rem; height: 0.65rem; border-radius: 50%; background: ${color}; flex-shrink: 0;"></span>
+                                <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHTML(cat)}</span>
+                            </span>
+                            <span style="font-weight: 700; white-space: nowrap;">${pct}%</span>
+                        </div>
+                    `;
+                }).join('');
+
+                donutMount.innerHTML = `
+                    <svg width="180" height="180" viewBox="0 0 180 180" style="flex-shrink: 0;">
+                        ${slicesSVG}
+                        <text x="90" y="86" text-anchor="middle" font-size="11" font-weight="600" fill="#64748b">Total Debit</text>
+                        <text x="90" y="104" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">${escapeHTML(budgetData.privacyMode ? '₱••••' : fmtBarVal(monthDebit) || '₱0')}</text>
+                    </svg>
+                    <div style="display: flex; flex-direction: column; gap: 0.45rem; min-width: 11rem; flex: 1; max-width: 16rem;">
+                        ${legendHTML}
+                    </div>
+                `;
+            }
+
+            // 3. Daily Spending Trend (Area/Line SVG with Vertical Left Y-Axis)
+            const trendMount = document.getElementById('an-trend-chart-mount');
+            const [yrStr, moStr] = currentYM.split('-');
+            const yr = parseInt(yrStr, 10) || new Date().getFullYear();
+            const mo = parseInt(moStr, 10) || (new Date().getMonth() + 1);
+            const daysInMonth = new Date(yr, mo, 0).getDate();
+            const dailyPoints = [];
+            for (let d = 1; d <= daysInMonth; d++) {
+                const ds = String(d).padStart(2, '0');
+                dailyPoints.push({ day: d, val: dailyDebit[ds] || 0 });
+            }
+            const maxDayVal = Math.max(1, ...dailyPoints.map(p => p.val));
+            const tW = 420, tH = 190, tPadL = 50, tPadR = 12, tPadT = 16, tPadB = 26;
+            const plotW = tW - tPadL - tPadR;
+            const plotH = tH - tPadT - tPadB;
+
+            const fmtAxisVal = (val) => {
+                if (budgetData.privacyMode) return '••••';
+                if (val <= 0) return '₱0';
+                if (val >= 1000000) return '₱' + (val / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+                if (val >= 1000) return '₱' + (val / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+                return '₱' + Math.round(val);
+            };
+
+            const coords = dailyPoints.map((p, idx) => {
+                const x = tPadL + (idx / Math.max(1, daysInMonth - 1)) * plotW;
+                const y = tPadT + plotH - (p.val / maxDayVal) * plotH;
+                return { x, y, ...p };
+            });
+            const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+            const areaPath = `${linePath} L${(tPadL + plotW).toFixed(1)},${(tPadT + plotH).toFixed(1)} L${tPadL.toFixed(1)},${(tPadT + plotH).toFixed(1)} Z`;
+
+            trendMount.innerHTML = `
+                <svg viewBox="0 0 ${tW} ${tH}" style="width: 100%; height: auto; display: block;">
+                    <line x1="${tPadL}" y1="${tPadT}" x2="${tW - tPadR}" y2="${tPadT}" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="4 4"/>
+                    <text x="${tPadL - 6}" y="${tPadT + 4}" text-anchor="end" font-size="9.5" font-weight="600" fill="#64748b">${escapeHTML(fmtAxisVal(maxDayVal))}</text>
+
+                    <line x1="${tPadL}" y1="${tPadT + plotH / 2}" x2="${tW - tPadR}" y2="${tPadT + plotH / 2}" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="4 4"/>
+                    <text x="${tPadL - 6}" y="${tPadT + plotH / 2 + 4}" text-anchor="end" font-size="9.5" font-weight="600" fill="#64748b">${escapeHTML(fmtAxisVal(maxDayVal / 2))}</text>
+
+                    <line x1="${tPadL}" y1="${tPadT + plotH}" x2="${tW - tPadR}" y2="${tPadT + plotH}" stroke="#e2e8f0" stroke-width="1.5"/>
+                    <text x="${tPadL - 6}" y="${tPadT + plotH + 4}" text-anchor="end" font-size="9.5" font-weight="600" fill="#64748b">${escapeHTML(fmtAxisVal(0))}</text>
+
+                    <path d="${areaPath}" fill="rgba(225, 29, 72, 0.12)"/>
+                    <path d="${linePath}" fill="none" stroke="#e11d48" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+
+                    <text x="${tPadL}" y="${tH - 8}" text-anchor="start" font-size="9.5" font-weight="600" fill="#64748b">1</text>
+                    <text x="${tPadL + plotW / 2}" y="${tH - 8}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#64748b">${Math.round(daysInMonth / 2)}</text>
+                    <text x="${tPadL + plotW}" y="${tH - 8}" text-anchor="end" font-size="9.5" font-weight="600" fill="#64748b">${daysInMonth}</text>
+                </svg>
+            `;
+
+            // 4. Top Debit Categories Ranked List
+            const topList = document.getElementById('an-top-categories-list');
+            if (catEntries.length === 0) {
+                topList.innerHTML = `<p class="text-muted" style="font-size: 0.84rem; text-align: center; padding: 1.5rem 0;">No spending data for this month yet.</p>`;
+            } else {
+                topList.innerHTML = catEntries.slice(0, 6).map(([cat, amt], idx) => {
+                    const pct = monthDebit > 0 ? Math.round((amt / monthDebit) * 100) : 0;
+                    const color = ANALYTICS_COLORS[idx % ANALYTICS_COLORS.length];
+                    return `
+                        <div>
+                            <div class="flex-between" style="font-size: 0.82rem; margin-bottom: 0.28rem;">
+                                <span style="font-weight: 600;">${escapeHTML(cat)}</span>
+                                <span><strong>${formatPHP(amt)}</strong> <span class="text-muted">(${pct}%)</span></span>
                             </div>
-                            <strong class="text-amber" style="font-size: 0.95rem;">${formatPHP(totalRem)}</strong>
+                            <div class="progress-track">
+                                <div class="progress-fill" style="width: ${pct}%; background: ${color};"></div>
+                            </div>
                         </div>
                     `;
                 }).join('');
             }
+
+            // 5. Monthly Cash Flow Calendar (Clickable Dates)
+            const calGrid = document.getElementById('an-calendar-grid');
+            if (calGrid) {
+                const firstDayIdx = new Date(yr, mo - 1, 1).getDay();
+                const todayStr = getTodayDateString();
+                let cellsHTML = '';
+                for (let b = 0; b < firstDayIdx; b++) {
+                    cellsHTML += `<div style="min-height: 3.6rem; border-radius: var(--radius-sm); background: transparent;"></div>`;
+                }
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const dateStr = `${currentYM}-${String(d).padStart(2, '0')}`;
+                    const df = getDayFlowSummary(dateStr);
+                    const isToday = dateStr === todayStr;
+                    const hasTx = df.credit > 0 || df.debit > 0;
+                    cellsHTML += `
+                        <button type="button" onclick="openCalendarDayModal('${dateStr}')"
+                            style="min-height: 3.6rem; padding: 0.28rem; border-radius: var(--radius-sm); border: 1.5px solid ${isToday ? 'var(--emerald)' : 'var(--border-color)'}; background: ${isToday ? 'var(--emerald-light)' : (hasTx ? '#ffffff' : '#f8fafc')}; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0.12rem; text-align: left; overflow: hidden;">
+                            <span style="font-size: 0.72rem; font-weight: ${isToday ? '800' : '700'}; color: ${isToday ? 'var(--emerald-dark)' : 'var(--text-primary)'};">${d}</span>
+                            ${df.credit > 0 ? `<span class="text-emerald" style="font-size: 0.58rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;">+${escapeHTML(fmtBarVal(df.credit) || '₱0')}</span>` : ''}
+                            ${df.debit > 0 ? `<span class="text-rose" style="font-size: 0.58rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;">-${escapeHTML(fmtBarVal(df.debit) || '₱0')}</span>` : ''}
+                        </button>
+                    `;
+                }
+                calGrid.innerHTML = cellsHTML;
+            }
+        }
+
+        function openCalendarDayModal(dateStr) {
+            const df = getDayFlowSummary(dateStr);
+            const dayTxs = budgetData.transactions
+                .filter(tx => tx.date === dateStr)
+                .sort((a, b) => (b.id || '').localeCompare(a.id || ''));
+
+            document.getElementById('cal-day-modal-title').textContent = `Transactions — ${dateStr}`;
+            document.getElementById('cal-day-modal-subtitle').textContent = `${dayTxs.length} entr${dayTxs.length === 1 ? 'y' : 'ies'} recorded on this date`;
+            document.getElementById('cal-day-credit').textContent = formatPHP(df.credit);
+            document.getElementById('cal-day-debit').textContent = formatPHP(df.debit);
+
+            const listEl = document.getElementById('cal-day-tx-list');
+            if (dayTxs.length === 0) {
+                listEl.innerHTML = `<p class="text-muted" style="font-size: 0.84rem; text-align: center; padding: 1.5rem 0;">No transactions recorded on ${escapeHTML(dateStr)}.</p>`;
+            } else {
+                listEl.innerHTML = dayTxs.map(tx => {
+                    const isCredit = tx.flow === 'CREDIT';
+                    const isTransfer = tx.flow === 'TRANSFER';
+                    const amtClass = isCredit ? 'text-emerald' : isTransfer ? 'text-sky' : 'text-rose';
+                    const prefix = isCredit ? '+' : isTransfer ? '⇄ ' : '-';
+                    return `
+                        <div class="sub-box flex-between" style="padding: 0.6rem 0.75rem;">
+                            <div style="min-width: 0;">
+                                <div style="font-weight: 700; font-size: 0.84rem;">${escapeHTML(tx.description || tx.category || 'Others')}</div>
+                                <div class="text-muted" style="font-size: 0.72rem;">${escapeHTML(tx.category || 'Others')} • ${escapeHTML(tx.accountLabel || CASH_ACCOUNT_LABEL)}</div>
+                            </div>
+                            <strong class="${amtClass}" style="white-space: nowrap;">${prefix}${formatPHP(tx.amount)}</strong>
+                        </div>
+                    `;
+                }).join('');
+            }
+            openModal('calendar-day-modal');
         }
 
         // Render Banks & Credit Cards Tab
