@@ -3849,98 +3849,168 @@
             if (typeof renderPlanningTab === 'function') renderPlanningTab();
         }
 
-        // Offline Status & PWA Service Worker Registration
-        function updateOnlineStatus() {
-            const el = document.getElementById('offline-status-label');
-            if (el) el.textContent = navigator.onLine ? 'Offline Ready' : 'Offline Mode';
-        }
-        window.addEventListener('online', updateOnlineStatus);
-        window.addEventListener('offline', updateOnlineStatus);
+        // Overview Tab Renderer
+        function renderOverview() {
+            const cashOnHand = Number(budgetData.cashOnHand) || 0;
+            const totalDebitBanks = budgetData.debitBanks.reduce((s, b) => s + (Number(b.balance) || 0), 0);
 
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js').catch(() => {
-                    // Graceful fallback when running standalone without external sw.js
+            let totalCreditLiab = 0;
+            let totalMonthlyAmort = 0;
+            budgetData.creditCards.forEach(c => {
+                (c.installments || []).forEach(i => {
+                    const mAmt = Number(i.monthlyAmount) || 0;
+                    const rem = Number(i.remainingMonths) || 0;
+                    totalMonthlyAmort += mAmt;
+                    totalCreditLiab += mAmt * rem;
                 });
             });
-        }
 
-        // Init
-        loadState();
-        updateOnlineStatus();
-        if (isUserLoggedIn()) {
-            showAppShell();
-        } else {
-            showLoginScreen();
-        }
+            let totalCredit = 0, creditCount = 0;
+            let totalDebit = 0, debitCount = 0;
+            const catTotals = {};
 
-        // =====================================================================
-        // TRANSACTION MODAL, FLOW SELECTOR & CRUD (Credit, Debit, Transfer)
-        // =====================================================================
-        function getAccountLabelById(accountId) {
-            if (!accountId) return 'General / Unassigned Wallet';
-            if (accountId === CASH_ACCOUNT_ID) return CASH_ACCOUNT_LABEL;
-            const db = budgetData.debitBanks.find(b => b.id === accountId);
-            if (db) return `${db.bankName} (${db.label})`;
-            const cc = budgetData.creditCards.find(c => c.id === accountId);
-            if (cc) return `${cc.bankName} (Credit Card)`;
-            return 'General / Unassigned Wallet';
-        }
+            budgetData.transactions.forEach(tx => {
+                const amt = Number(tx.amount) || 0;
+                if (tx.flow === 'CREDIT') {
+                    totalCredit += amt;
+                    creditCount++;
+                } else if (tx.flow === 'DEBIT') {
+                    totalDebit += amt;
+                    debitCount++;
+                    const cat = tx.category || 'Others';
+                    catTotals[cat] = (catTotals[cat] || 0) + amt;
+                }
+            });
 
-        function populateTransactionSelects(selectedCategory = '', selectedAccountId = CASH_ACCOUNT_ID, selectedFromId = CASH_ACCOUNT_ID, selectedToId = '') {
-            // Categories
-            const catSel = document.getElementById('tx-category');
-            if (catSel) {
-                const cats = [...budgetData.categories];
-                catSel.innerHTML = cats.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('') +
-                    '<option value="__CUSTOM__">+ Custom Category...</option>';
-                if (selectedCategory && cats.includes(selectedCategory)) {
-                    catSel.value = selectedCategory;
-                    document.getElementById('tx-custom-cat-wrap').classList.add('hidden');
-                } else if (selectedCategory) {
-                    catSel.value = '__CUSTOM__';
-                    document.getElementById('tx-custom-cat-wrap').classList.remove('hidden');
-                    document.getElementById('tx-custom-category').value = selectedCategory;
+            const netAvailable = cashOnHand + totalDebitBanks;
+            const netAfterCC = netAvailable - totalCreditLiab;
+
+            const setText = (id, text) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = text;
+            };
+
+            setText('kpi-cash-on-hand', formatPHP(cashOnHand));
+            setText('kpi-debit-banks', formatPHP(totalDebitBanks));
+            setText('kpi-debit-count', `${budgetData.debitBanks.length} active debit account${budgetData.debitBanks.length === 1 ? '' : 's'}`);
+            setText('kpi-credit-liabilities', formatPHP(totalCreditLiab));
+            setText('kpi-monthly-amort', `Monthly: ${formatPHP(totalMonthlyAmort)}/mo`);
+            setText('kpi-total-income', formatPHP(totalCredit));
+            setText('kpi-income-count', `${creditCount} credit/gain entr${creditCount === 1 ? 'y' : 'ies'}`);
+            setText('kpi-total-expense', formatPHP(totalDebit));
+            setText('kpi-expense-count', `${debitCount} debit/loss entr${debitCount === 1 ? 'y' : 'ies'}`);
+            setText('kpi-net-worth', formatPHP(netAvailable));
+            setText('kpi-net-after-cc', `After CC Installments: ${formatPHP(netAfterCC)}`);
+
+            // Update Auto-Sync toggle & header badges
+            const autoSyncToggle = document.getElementById('autosync-toggle');
+            if (autoSyncToggle) autoSyncToggle.checked = Boolean(budgetData.autoSyncBanks);
+            updateAutoSyncStatusUI();
+            updatePrivacyButtonUI();
+            updateBackupStatusUI();
+
+            // Render Daily & Monthly Analysis Cards
+            if (typeof renderDailyReconciliation === 'function') renderDailyReconciliation();
+            if (typeof renderMonthlyStatementAnalysis === 'function') renderMonthlyStatementAnalysis();
+
+            // Debit Breakdown by Category
+            setText('breakdown-total-label', `Total: ${formatPHP(totalDebit)}`);
+            const breakdownList = document.getElementById('category-breakdown-list');
+            if (breakdownList) {
+                const entries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+                if (entries.length === 0) {
+                    breakdownList.innerHTML = `<p class="text-muted" style="font-size: 0.84rem; text-align: center; padding: 1.5rem 0;">No Debit (Loss) entries yet.</p>`;
                 } else {
-                    document.getElementById('tx-custom-cat-wrap').classList.add('hidden');
-                    document.getElementById('tx-custom-category').value = '';
+                    breakdownList.innerHTML = entries.map(([cat, amt], idx) => {
+                        const pct = totalDebit > 0 ? Math.round((amt / totalDebit) * 100) : 0;
+                        const color = ANALYTICS_COLORS[idx % ANALYTICS_COLORS.length];
+                        return `
+                            <div>
+                                <div class="flex-between" style="font-size: 0.82rem; margin-bottom: 0.25rem;">
+                                    <span style="font-weight: 600;">${escapeHTML(cat)}</span>
+                                    <span><strong>${formatPHP(amt)}</strong> <span class="text-muted">(${pct}%)</span></span>
+                                </div>
+                                <div class="progress-track">
+                                    <div class="progress-fill" style="width: ${pct}%; background: ${color};"></div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
                 }
             }
 
-            // Standard Account Selector (Cash on Hand + Debit Banks + Credit Cards)
-            const accOptions = [
-                `<option value="${CASH_ACCOUNT_ID}">${escapeHTML(CASH_ACCOUNT_LABEL)} (${formatPHP(budgetData.cashOnHand)})</option>`,
-                ...budgetData.debitBanks.map(b => `<option value="${escapeHTML(b.id)}">${escapeHTML(b.bankName)} (${escapeHTML(b.label)}) — ${formatPHP(b.balance)}</option>`),
-                ...budgetData.creditCards.map(c => `<option value="${escapeHTML(c.id)}">${escapeHTML(c.bankName)} (Credit Card)</option>`),
-                `<option value="">General / Unassigned Wallet</option>`
-            ].join('');
-
-            const accSel = document.getElementById('tx-account');
-            if (accSel) {
-                accSel.innerHTML = accOptions;
-                accSel.value = selectedAccountId !== undefined ? selectedAccountId : CASH_ACCOUNT_ID;
-            }
-
-            // Transfer Selectors (Cash on Hand + Debit Banks)
-            const transferOptions = [
-                `<option value="${CASH_ACCOUNT_ID}">${escapeHTML(CASH_ACCOUNT_LABEL)} (${formatPHP(budgetData.cashOnHand)})</option>`,
-                ...budgetData.debitBanks.map(b => `<option value="${escapeHTML(b.id)}">${escapeHTML(b.bankName)} (${escapeHTML(b.label)}) — ${formatPHP(b.balance)}</option>`)
-            ].join('');
-
-            const fromSel = document.getElementById('tx-from-bank');
-            const toSel = document.getElementById('tx-to-bank');
-            if (fromSel) {
-                fromSel.innerHTML = transferOptions;
-                fromSel.value = selectedFromId || CASH_ACCOUNT_ID;
-            }
-            if (toSel) {
-                toSel.innerHTML = transferOptions;
-                if (selectedToId) {
-                    toSel.value = selectedToId;
-                } else if (budgetData.debitBanks.length > 0) {
-                    toSel.value = budgetData.debitBanks[0].id;
+            // Recent Ledger Activity
+            const recentBody = document.getElementById('recent-transactions-body');
+            if (recentBody) {
+                const recent = [...budgetData.transactions]
+                    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.id || '').localeCompare(a.id || ''))
+                    .slice(0, 6);
+                if (recent.length === 0) {
+                    recentBody.innerHTML = `<tr><td colspan="3" class="text-muted" style="text-align: center; padding: 1.5rem;">No transactions recorded yet.</td></tr>`;
                 } else {
-                    toSel.value = CASH_ACCOUNT_ID;
+                    recentBody.innerHTML = recent.map(tx => {
+                        const isCredit = tx.flow === 'CREDIT';
+                        const isTransfer = tx.flow === 'TRANSFER';
+                        const amtClass = isCredit ? 'text-emerald' : isTransfer ? 'text-sky' : 'text-rose';
+                        const prefix = isCredit ? '+' : isTransfer ? '⇄ ' : '-';
+                        return `
+                            <tr>
+                                <td>
+                                    <div style="font-weight: 600; font-size: 0.82rem;">${escapeHTML(tx.description || tx.category || 'Others')}</div>
+                                    <div class="text-muted" style="font-size: 0.7rem;">${escapeHTML(tx.date || '')} • ${escapeHTML(tx.accountLabel || CASH_ACCOUNT_LABEL)}</div>
+                                </td>
+                                <td><span class="badge badge-neutral">${escapeHTML(tx.category || 'Others')}</span></td>
+                                <td style="text-align: right; font-weight: 800; white-space: nowrap;" class="${amtClass}">${prefix}${formatPHP(tx.amount)}</td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+            }
+
+            // Overview Cash & Debit Banks Snapshot
+            const ovDebit = document.getElementById('overview-debit-list');
+            if (ovDebit) {
+                const cashRow = `
+                    <div class="sub-box flex-between" onclick="openAccountStatementModal('${CASH_ACCOUNT_ID}')" style="cursor: pointer; padding: 0.55rem 0.75rem;">
+                        <div>
+                            <strong style="font-size: 0.84rem;">${escapeHTML(CASH_ACCOUNT_LABEL)}</strong>
+                            <div class="text-muted" style="font-size: 0.7rem;">Physical Wallet</div>
+                        </div>
+                        <strong class="text-emerald">${formatPHP(cashOnHand)}</strong>
+                    </div>
+                `;
+                const bankRows = budgetData.debitBanks.map(b => `
+                    <div class="sub-box flex-between" onclick="openAccountStatementModal('${b.id}')" style="cursor: pointer; padding: 0.55rem 0.75rem;">
+                        <div>
+                            <strong style="font-size: 0.84rem;">${escapeHTML(b.bankName)}</strong>
+                            <div class="text-muted" style="font-size: 0.7rem;">${escapeHTML(b.label || 'Account')}</div>
+                        </div>
+                        <strong class="text-sky">${formatPHP(b.balance)}</strong>
+                    </div>
+                `).join('');
+                ovDebit.innerHTML = cashRow + bankRows;
+            }
+
+            // Overview Credit Cards Snapshot
+            const ovCredit = document.getElementById('overview-credit-list');
+            if (ovCredit) {
+                if (budgetData.creditCards.length === 0) {
+                    ovCredit.innerHTML = `<p class="text-muted" style="font-size: 0.82rem; text-align: center; padding: 1rem 0;">No credit cards added yet.</p>`;
+                } else {
+                    ovCredit.innerHTML = budgetData.creditCards.map(c => {
+                        const insts = c.installments || [];
+                        const monthly = insts.reduce((s, i) => s + (Number(i.monthlyAmount) || 0), 0);
+                        const remTotal = insts.reduce((s, i) => s + ((Number(i.monthlyAmount) || 0) * (Number(i.remainingMonths) || 0)), 0);
+                        return `
+                            <div class="sub-box flex-between" style="padding: 0.55rem 0.75rem;">
+                                <div>
+                                    <strong style="font-size: 0.84rem;">${escapeHTML(c.bankName)}</strong>
+                                    <div class="text-muted" style="font-size: 0.7rem;">${insts.length} plan${insts.length === 1 ? '' : 's'} • ${formatPHP(monthly)}/mo</div>
+                                </div>
+                                <strong class="text-amber">${formatPHP(remTotal)}</strong>
+                            </div>
+                        `;
+                    }).join('');
                 }
             }
         }
