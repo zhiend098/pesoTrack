@@ -4333,7 +4333,7 @@
             });
         }
 
-        // Save Transaction (Add or Edit with Auto-Sync)
+        // Save Transaction (Add or Edit with Auto-Sync & Insufficient Balance Trap)
         const txForm = document.getElementById('transaction-form');
         if (txForm) {
             txForm.addEventListener('submit', function (e) {
@@ -4347,6 +4347,40 @@
                 if (isNaN(amount) || amount <= 0) {
                     showToast('Please enter a valid amount greater than 0.', 'error');
                     return;
+                }
+
+                // Helper to get available balance for Cash on Hand or Debit Banks (returns null for Credit Cards)
+                const getSourceAvailableBalance = (accountId) => {
+                    if (accountId === CASH_ACCOUNT_ID) return Number(budgetData.cashOnHand) || 0;
+                    const bank = budgetData.debitBanks.find(b => b.id === accountId);
+                    if (bank) return Number(bank.balance) || 0;
+                    return null;
+                };
+
+                // Check for insufficient balance BEFORE saving or modifying balances
+                if (budgetData.autoSyncBanks && (flow === 'DEBIT' || flow === 'TRANSFER')) {
+                    const sourceId = flow === 'TRANSFER'
+                        ? document.getElementById('tx-from-bank').value
+                        : document.getElementById('tx-account').value;
+                    const availBal = getSourceAvailableBalance(sourceId);
+                    if (availBal !== null) {
+                        let effectiveAvail = availBal;
+                        if (id) {
+                            const oldTx = budgetData.transactions.find(t => t.id === id);
+                            if (oldTx && oldTx.autoSynced) {
+                                if (oldTx.flow === 'DEBIT' && oldTx.bankId === sourceId) {
+                                    effectiveAvail += Number(oldTx.amount) || 0;
+                                } else if (oldTx.flow === 'TRANSFER' && oldTx.fromBankId === sourceId) {
+                                    effectiveAvail += Number(oldTx.amount) || 0;
+                                }
+                            }
+                        }
+                        if (effectiveAvail <= 0 || amount > effectiveAvail + 0.0001) {
+                            const srcLabel = getAccountLabelById(sourceId);
+                            showToast(`Insufficient balance in ${srcLabel} (Available: ${formatPHP(effectiveAvail)}). Cannot proceed with the transaction.`, 'error', 4500);
+                            return;
+                        }
+                    }
                 }
 
                 // Reverse old transaction balance effect if editing an auto-synced entry
