@@ -2242,11 +2242,16 @@
         }
 
         // Salary Percentage Allocation & Overspend Guardrails (Non-Destructive)
+        function isSalaryCategory(cat) {
+            const c = String(cat || '').trim().toLowerCase();
+            return c.includes('salary');
+        }
+
         function getMonthlySalaryBase(ym) {
             const targetYM = ym || getCurrentMonthString();
             let total = 0;
             budgetData.transactions.forEach(tx => {
-                if (tx.date && tx.date.startsWith(targetYM) && tx.flow === 'CREDIT' && tx.category === 'Salary & Income') {
+                if (tx.date && tx.date.startsWith(targetYM) && tx.flow === 'CREDIT' && isSalaryCategory(tx.category)) {
                     total += Number(tx.amount) || 0;
                 }
             });
@@ -4872,7 +4877,7 @@
                 const toastMsg = syncMsg || (id ? 'Transaction updated!' : 'Transaction saved!');
                 showToast(toastMsg, syncMsg ? 'sync' : 'success');
 
-                if (txObj.flow === 'CREDIT' && txObj.category === 'Salary & Income') {
+                if (txObj.flow === 'CREDIT' && isSalaryCategory(txObj.category)) {
                     const ym = txObj.date.slice(0, 7);
                     const activeRules = (budgetData.salaryAllocationRules || []).filter(r => r.enabled);
                     if (activeRules.length > 0) {
