@@ -1207,7 +1207,7 @@
                             <h2 style="font-size: 0.95rem; font-weight: 800;">Recent Ledger Activity</h2>
                             <button type="button" onclick="switchTab('transactions')" class="text-emerald" style="font-size: 0.78rem; font-weight: 700;">View Full Ledger →</button>
                         </div>
-                        <div class="table-wrap">
+                        <div class="table-wrap desktop-only-table">
                             <table class="data-table">
                                 <thead>
                                     <tr>
@@ -1219,6 +1219,7 @@
                                 <tbody id="recent-transactions-body"></tbody>
                             </table>
                         </div>
+                        <div id="recent-transactions-mobile-list" class="mobile-only-list"></div>
                     </div>
                 </div>
 
@@ -4542,10 +4543,12 @@
 
             // Recent Ledger Activity
             const recentBody = document.getElementById('recent-transactions-body');
+            const recentMobile = document.getElementById('recent-transactions-mobile-list');
+            const recent = [...budgetData.transactions]
+                .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.id || '').localeCompare(a.id || ''))
+                .slice(0, 6);
+
             if (recentBody) {
-                const recent = [...budgetData.transactions]
-                    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.id || '').localeCompare(a.id || ''))
-                    .slice(0, 6);
                 if (recent.length === 0) {
                     recentBody.innerHTML = `<tr><td colspan="3" class="text-muted" style="text-align: center; padding: 1.5rem;">No transactions recorded yet.</td></tr>`;
                 } else {
@@ -4568,47 +4571,27 @@
                 }
             }
 
-            // Overview Cash & Debit Banks Snapshot
-            const ovDebit = document.getElementById('overview-debit-list');
-            if (ovDebit) {
-                const cashRow = `
-                    <div class="sub-box flex-between" onclick="openAccountStatementModal('${CASH_ACCOUNT_ID}')" style="cursor: pointer; padding: 0.55rem 0.75rem;">
-                        <div>
-                            <strong style="font-size: 0.84rem;">${escapeHTML(CASH_ACCOUNT_LABEL)}</strong>
-                            <div class="text-muted" style="font-size: 0.7rem;">Physical Wallet</div>
-                        </div>
-                        <strong class="text-emerald">${formatPHP(cashOnHand)}</strong>
-                    </div>
-                `;
-                const bankRows = budgetData.debitBanks.map(b => `
-                    <div class="sub-box flex-between" onclick="openAccountStatementModal('${b.id}')" style="cursor: pointer; padding: 0.55rem 0.75rem;">
-                        <div>
-                            <strong style="font-size: 0.84rem;">${escapeHTML(b.bankName)}</strong>
-                            <div class="text-muted" style="font-size: 0.7rem;">${escapeHTML(b.label || 'Account')}</div>
-                        </div>
-                        <strong class="text-sky">${formatPHP(b.balance)}</strong>
-                    </div>
-                `).join('');
-                ovDebit.innerHTML = cashRow + bankRows;
-            }
-
-            // Overview Credit Cards Snapshot
-            const ovCredit = document.getElementById('overview-credit-list');
-            if (ovCredit) {
-                if (budgetData.creditCards.length === 0) {
-                    ovCredit.innerHTML = `<p class="text-muted" style="font-size: 0.82rem; text-align: center; padding: 1rem 0;">No credit cards added yet.</p>`;
+            if (recentMobile) {
+                if (recent.length === 0) {
+                    recentMobile.innerHTML = `<p class="text-muted" style="text-align: center; padding: 1.5rem; font-size: 0.84rem;">No transactions recorded yet.</p>`;
                 } else {
-                    ovCredit.innerHTML = budgetData.creditCards.map(c => {
-                        const insts = c.installments || [];
-                        const monthly = insts.reduce((s, i) => s + (Number(i.monthlyAmount) || 0), 0);
-                        const remTotal = insts.reduce((s, i) => s + ((Number(i.monthlyAmount) || 0) * (Number(i.remainingMonths) || 0)), 0);
+                    recentMobile.innerHTML = recent.map(tx => {
+                        const isCredit = tx.flow === 'CREDIT';
+                        const isTransfer = tx.flow === 'TRANSFER';
+                        const amtClass = isCredit ? 'text-emerald' : isTransfer ? 'text-sky' : 'text-rose';
+                        const prefix = isCredit ? '+' : isTransfer ? '⇄ ' : '-';
                         return `
-                            <div class="sub-box flex-between" style="padding: 0.55rem 0.75rem;">
-                                <div>
-                                    <strong style="font-size: 0.84rem;">${escapeHTML(c.bankName)}</strong>
-                                    <div class="text-muted" style="font-size: 0.7rem;">${insts.length} plan${insts.length === 1 ? '' : 's'} • ${formatPHP(monthly)}/mo</div>
+                            <div class="mobile-tx-item" style="padding: 0.75rem 1rem;">
+                                <div class="flex-between" style="align-items: flex-start; flex-wrap: nowrap; gap: 0.5rem;">
+                                    <div style="min-width: 0;">
+                                        <div style="font-weight: 700; font-size: 0.88rem; word-break: break-word;">${escapeHTML(tx.description || tx.category || 'Others')}</div>
+                                        <div class="text-muted" style="font-size: 0.72rem; margin-top: 0.1rem;">${escapeHTML(tx.date || '')} • ${escapeHTML(tx.accountLabel || CASH_ACCOUNT_LABEL)}</div>
+                                    </div>
+                                    <strong class="${amtClass}" style="font-size: 0.92rem; white-space: nowrap; flex-shrink: 0;">${prefix}${formatPHP(tx.amount)}</strong>
                                 </div>
-                                <strong class="text-amber">${formatPHP(remTotal)}</strong>
+                                <div>
+                                    <span class="badge badge-neutral">${escapeHTML(tx.category || 'Others')}</span>
+                                </div>
                             </div>
                         `;
                     }).join('');
