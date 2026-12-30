@@ -3847,18 +3847,25 @@
                                         <strong>${escapeHTML(i.itemName || 'Installment')}</strong>
                                         <div class="text-muted" style="font-size: 0.7rem;">${Number(i.remainingMonths) || 0} mos left • ${formatPHP(i.monthlyAmount)}/mo</div>
                                     </div>
-                                    <strong class="text-amber">${formatPHP((Number(i.monthlyAmount) || 0) * (Number(i.remainingMonths) || 0))}</strong>
+                                    <div class="flex-row" style="gap: 0.4rem;">
+                                        <strong class="text-amber">${formatPHP((Number(i.monthlyAmount) || 0) * (Number(i.remainingMonths) || 0))}</strong>
+                                        <button type="button" onclick="openPayInstallmentModal('${escapeHTML(c.id)}', '${escapeHTML(i.id)}')" class="btn btn-primary btn-sm" style="min-height: 1.75rem; padding: 0.2rem 0.55rem; font-size: 0.7rem;">Pay</button>
+                                    </div>
                                 </div>
                             `).join('');
-
+            
                         return `
                             <div class="sub-box" style="display: flex; flex-direction: column; gap: 0.65rem;">
-                                <div class="flex-between">
+                                <div class="flex-between" style="align-items: flex-start;">
                                     <div>
                                         <strong style="font-size: 0.95rem;">${escapeHTML(c.bankName)}</strong>
                                         <div class="text-muted" style="font-size: 0.74rem;">${c.limit ? `Limit: ${formatPHP(c.limit)}` : 'No limit set'} • ${formatPHP(monthly)}/mo</div>
                                     </div>
-                                    <strong class="text-amber" style="font-size: 1.05rem;">${formatPHP(totalRem)}</strong>
+                                    <div class="flex-row" style="gap: 0.15rem;">
+                                        <strong class="text-amber" style="font-size: 1.05rem; margin-right: 0.25rem;">${formatPHP(totalRem)}</strong>
+                                        <button type="button" onclick="openCreditCardModal('${escapeHTML(c.id)}')" class="icon-btn" title="Edit Credit Card & Installments">✎</button>
+                                        <button type="button" onclick="deleteCreditCard('${escapeHTML(c.id)}')" class="icon-btn danger" title="Delete Credit Card">🗑</button>
+                                    </div>
                                 </div>
                                 <div style="display: flex; flex-direction: column; gap: 0.4rem;">
                                     ${instHTML}
@@ -4541,6 +4548,85 @@
                 closeModal('credit-card-modal');
                 renderAll();
                 showToast(id ? 'Credit card updated!' : 'Credit card added!');
+            });
+        }
+
+        // =====================================================================
+        // PAY MONTHLY INSTALLMENT
+        // =====================================================================
+        function openPayInstallmentModal(ccId, instId) {
+            const cc = budgetData.creditCards.find(c => c.id === ccId);
+            if (!cc) return;
+            const inst = (cc.installments || []).find(i => i.id === instId);
+            if (!inst) return;
+        
+            document.getElementById('pay-cc-id').value = ccId;
+            document.getElementById('pay-inst-id').value = instId;
+            document.getElementById('pay-inst-summary').textContent = `${cc.bankName} — ${inst.itemName} (${inst.remainingMonths} mos left)`;
+            document.getElementById('pay-inst-amount-display').textContent = formatPHP(inst.monthlyAmount);
+        
+            const srcSel = document.getElementById('pay-source-bank');
+            if (srcSel) {
+                let html = `<option value="${CASH_ACCOUNT_ID}">${escapeHTML(CASH_ACCOUNT_LABEL)} (${formatPHP(budgetData.cashOnHand)})</option>`;
+                budgetData.debitBanks.forEach(b => {
+                    html += `<option value="${escapeHTML(b.id)}">${escapeHTML(b.bankName)} (${formatPHP(b.balance)})</option>`;
+                });
+                srcSel.innerHTML = html;
+            }
+            openModal('pay-installment-modal');
+        }
+        
+        const payInstForm = document.getElementById('pay-installment-form');
+        if (payInstForm) {
+            payInstForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                const ccId = document.getElementById('pay-cc-id').value;
+                const instId = document.getElementById('pay-inst-id').value;
+                const sourceId = document.getElementById('pay-source-bank').value;
+        
+                const cc = budgetData.creditCards.find(c => c.id === ccId);
+                if (!cc) return;
+                const instIdx = (cc.installments || []).findIndex(i => i.id === instId);
+                if (instIdx === -1) return;
+                const inst = cc.installments[instIdx];
+                const amt = Number(inst.monthlyAmount) || 0;
+        
+                // Insufficient balance check when Auto-Sync is ON
+                if (budgetData.autoSyncBanks) {
+                    const avail = sourceId === CASH_ACCOUNT_ID
+                        ? Number(budgetData.cashOnHand) || 0
+                        : Number((budgetData.debitBanks.find(b => b.id === sourceId) || {}).balance) || 0;
+                    if (avail <= 0 || amt > avail + 0.0001) {
+                        showToast(`Insufficient balance in ${getAccountLabelById(sourceId)} (Available: ${formatPHP(avail)}). Cannot proceed with payment.`, 'error', 4500);
+                        return;
+                    }
+                }
+        
+                const txObj = {
+                    id: generateId('tx'),
+                    flow: 'DEBIT',
+                    amount: amt,
+                    date: getTodayDateString(),
+                    category: 'Bills & Utilities',
+                    description: `Installment Payment: ${inst.itemName} (${cc.bankName})`,
+                    bankId: sourceId,
+                    accountLabel: getAccountLabelById(sourceId),
+                    autoSynced: Boolean(budgetData.autoSyncBanks)
+                };
+                budgetData.transactions.push(txObj);
+                applyTransactionBankSync(txObj, 1);
+        
+                inst.remainingMonths = Math.max(0, (Number(inst.remainingMonths) || 0) - 1);
+                if (inst.remainingMonths === 0) {
+                    cc.installments.splice(instIdx, 1);
+                }
+        
+                saveBudgetData();
+                closeModal('pay-installment-modal');
+                renderAll();
+                showToast(inst.remainingMonths === 0
+                    ? `🎉 Final payment recorded! "${inst.itemName}" is now fully paid.`
+                    : `Paid ${formatPHP(amt)} for ${inst.itemName} (${inst.remainingMonths} mos left).`, 'sync');
             });
         }
 
