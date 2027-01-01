@@ -1655,63 +1655,42 @@
                             <select id="tx-to-bank"></select>
                         </div>
                     </div>
+                    <div>
+                        <label class="field-label" for="tx-transfer-fee">Transfer / Service Fee (₱) <span class="text-muted" style="font-weight: 400;">(Optional, included in Amount above)</span></label>
+                        <input type="number" id="tx-transfer-fee" step="0.01" min="0" placeholder="0.00">
+                        <div id="tx-transfer-fee-preview" class="hidden sub-box" style="margin-top: 0.45rem; padding: 0.5rem 0.7rem; background: var(--sky-light); border-color: var(--sky-border); font-size: 0.76rem;">
+                            <div class="flex-between">
+                                <span class="text-muted">Deducted from sender:</span>
+                                <strong id="tx-fee-preview-total">₱0.00</strong>
+                            </div>
+                            <div class="flex-between">
+                                <span class="text-muted">Service fee (logged as Debit):</span>
+                                <strong class="text-rose" id="tx-fee-preview-fee">₱0.00</strong>
+                            </div>
+                            <div class="flex-between" style="border-top: 1px solid var(--sky-border); padding-top: 0.25rem; margin-top: 0.2rem;">
+                                <span class="text-sky" style="font-weight: 700;">Received by destination:</span>
+                                <strong class="text-sky" id="tx-fee-preview-net">₱0.00</strong>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div>
-                    <label class="field-label" for="tx-description">Description / Notes <span class="text-muted" style="font-weight: 400;">(Optional)</span></label>
-                    <input type="text" id="tx-description" placeholder="e.g., Groceries, ATM Withdrawal, Salary">
+                    <label class="field-label" for="tx-description">Description / Notes</label>
+                    <input type="text" id="tx-description" placeholder="e.g., Lunch, Gas, Monthly Salary">
                 </div>
 
-                <!-- Live Salary Guardrail Preview for DEBIT entries -->
-                <div id="tx-salary-guardrail-box" class="hidden sub-box" style="font-size: 0.78rem;">
-                    <div class="flex-between" style="margin-bottom: 0.25rem;">
-                        <strong id="tx-guardrail-title">Salary Guardrail Check</strong>
-                        <span id="tx-guardrail-badge" class="badge badge-neutral">On Track</span>
+                <div id="tx-salary-guardrail-box" class="hidden sub-box" style="padding: 0.55rem 0.75rem; font-size: 0.76rem;">
+                    <div class="flex-between" style="margin-bottom: 0.2rem;">
+                        <strong style="font-size: 0.78rem;">Salary Guardrail</strong>
+                        <span id="tx-guardrail-badge" class="badge badge-credit">On Track</span>
                     </div>
-                    <div class="text-muted" id="tx-guardrail-detail">Projected spend vs monthly salary cap.</div>
+                    <p id="tx-guardrail-detail" class="text-muted" style="font-size: 0.72rem;"></p>
                 </div>
 
                 <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
                     <button type="button" onclick="closeModal('transaction-modal')" class="btn btn-ghost">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Save Entry</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Modal: Debit Bank -->
-    <div id="debit-bank-modal" class="modal-backdrop hidden">
-        <div class="modal-box">
-            <div class="modal-header">
-                <h3 style="font-weight: 800; font-size: 1rem;" id="debit-modal-title">Add Debit Bank</h3>
-                <button type="button" onclick="closeModal('debit-bank-modal')" class="icon-btn">✕</button>
-            </div>
-            <form id="debit-bank-form" class="modal-body">
-                <input type="hidden" id="debit-bank-id">
-                <div>
-                    <label class="field-label" for="debit-bank-name">Bank / E-Wallet Name</label>
-                    <input type="text" id="debit-bank-name" required placeholder="e.g., BDO, BPI, GCash, Maya, SeaBank">
-                </div>
-                <div>
-                    <label class="field-label" for="debit-bank-label">Account Type / Label</label>
-                    <input type="text" id="debit-bank-label" required placeholder="e.g., Savings, Payroll, E-Wallet">
-                </div>
-                <div>
-                    <label class="field-label" for="debit-bank-balance">Current Balance (₱)</label>
-                    <input type="number" id="debit-bank-balance" step="0.01" min="0" required placeholder="0.00">
-                </div>
-                <div id="debit-auto-log-wrap" class="hidden sub-box" style="background: var(--emerald-light); border-color: var(--emerald-border);">
-                    <label style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.78rem; cursor: pointer;">
-                        <input type="checkbox" id="debit-auto-log-interest" checked style="width: 1rem; height: 1rem; margin-top: 0.1rem; accent-color: var(--emerald);">
-                        <div>
-                            <strong class="text-emerald" style="display: block;">Auto-log balance difference to Ledger</strong>
-                            <span id="debit-auto-log-preview" class="text-muted">If your new balance is higher, logs a Credit (Daily Interest). If lower, logs a Debit (Adjustment).</span>
-                        </div>
-                    </label>
-                </div>
-                <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
-                    <button type="button" onclick="closeModal('debit-bank-modal')" class="btn btn-ghost">Cancel</button>
-                    <button type="submit" class="btn btn-sky">Save Account</button>
+                    <button type="submit" class="btn btn-primary">Save Transaction</button>
                 </div>
             </form>
         </div>
@@ -1719,22 +1698,21 @@
 
     <!-- Modal: Account Statement / Bank Transaction History -->
     <div id="account-statement-modal" class="modal-backdrop hidden">
-        <div class="modal-box" style="max-width: 52rem;">
+        <div class="modal-box" style="max-width: 44rem;">
             <div class="modal-header">
                 <div>
-                    <h3 style="font-weight: 800; font-size: 1.05rem;" id="stmt-modal-title">Account Statement</h3>
-                    <p class="text-muted" style="font-size: 0.76rem;" id="stmt-modal-subtitle">Transaction history & running balance</p>
+                    <h3 style="font-weight: 800; font-size: 1rem;" id="stmt-modal-title">Account Statement</h3>
+                    <p class="text-muted" style="font-size: 0.74rem;" id="stmt-modal-subtitle"></p>
                 </div>
                 <button type="button" onclick="closeModal('account-statement-modal')" class="icon-btn">✕</button>
             </div>
-            <div class="modal-body" style="padding: 1rem;">
-                <div class="sub-box flex-between" style="background: var(--sky-light); border-color: var(--sky-border);">
-                    <span class="kpi-label text-sky">Current Account Balance</span>
-                    <strong class="text-sky" id="stmt-current-balance" style="font-size: 1.15rem;">₱0.00</strong>
+            <div class="modal-body" style="padding: 0; gap: 0;">
+                <div class="flex-between" style="padding: 0.85rem 1.25rem; background: #f8fafc; border-bottom: 1px solid var(--border-color);">
+                    <span class="kpi-label">Current Balance</span>
+                    <strong class="text-sky" style="font-size: 1.15rem;" id="stmt-current-balance">₱0.00</strong>
                 </div>
 
-                <!-- Desktop Table -->
-                <div class="table-wrap desktop-only-table" style="border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow: hidden;">
+                <div class="table-wrap desktop-only-table">
                     <table class="data-table">
                         <thead>
                             <tr>
@@ -1750,46 +1728,50 @@
                     </table>
                 </div>
 
-                <!-- Mobile Stacked List -->
-                <div id="stmt-mobile-list" class="mobile-only-list" style="border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow: hidden;"></div>
+                <div id="stmt-mobile-list" class="mobile-only-list"></div>
 
-                <div id="stmt-empty-state" class="hidden" style="text-align: center; padding: 1.5rem 0;">
-                    <p class="text-muted" style="font-size: 0.85rem;">No transactions linked to this account yet.</p>
-                </div>
-
-                <div style="display: flex; justify-content: flex-end;">
-                    <button type="button" onclick="closeModal('account-statement-modal')" class="btn btn-outline btn-sm">Close</button>
+                <div id="stmt-empty-state" class="hidden" style="padding: 2rem 1rem; text-align: center;">
+                    <p class="text-muted" style="font-size: 0.85rem;">No transactions recorded for this account yet.</p>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Modal: Calendar Day Transactions -->
-    <div id="calendar-day-modal" class="modal-backdrop hidden">
-        <div class="modal-box" style="max-width: 34rem;">
+    <!-- Modal: Debit Bank / Digital Wallet -->
+    <div id="debit-bank-modal" class="modal-backdrop hidden">
+        <div class="modal-box">
             <div class="modal-header">
+                <h3 style="font-weight: 800; font-size: 1rem;" id="debit-modal-title">Add Debit Bank / Wallet</h3>
+                <button type="button" onclick="closeModal('debit-bank-modal')" class="icon-btn">✕</button>
+            </div>
+            <form id="debit-bank-form" class="modal-body">
+                <input type="hidden" id="debit-bank-id">
                 <div>
-                    <h3 style="font-weight: 800; font-size: 1rem;" id="cal-day-modal-title">Transactions</h3>
-                    <p class="text-muted" style="font-size: 0.74rem;" id="cal-day-modal-subtitle">Credit & Debit summary</p>
+                    <label class="field-label" for="debit-bank-name">Bank / E-Wallet Name</label>
+                    <input type="text" id="debit-bank-name" required placeholder="e.g., BPI, GCash, Maya, Maribank">
                 </div>
-                <button type="button" onclick="closeModal('calendar-day-modal')" class="icon-btn">✕</button>
-            </div>
-            <div class="modal-body" style="padding: 1rem;">
-                <div class="grid-2" style="gap: 0.6rem;">
-                    <div class="sub-box" style="background: var(--emerald-light); border-color: var(--emerald-border); padding: 0.55rem 0.75rem;">
-                        <div class="kpi-label text-emerald" style="font-size: 0.64rem;">Credit (Gain)</div>
-                        <strong class="text-emerald" id="cal-day-credit" style="font-size: 0.98rem;">₱0.00</strong>
+                <div class="grid-2">
+                    <div>
+                        <label class="field-label" for="debit-bank-label">Account Type / Label</label>
+                        <input type="text" id="debit-bank-label" placeholder="e.g., Savings, Payroll">
                     </div>
-                    <div class="sub-box" style="background: var(--rose-light); border-color: var(--rose-border); padding: 0.55rem 0.75rem;">
-                        <div class="kpi-label text-rose" style="font-size: 0.64rem;">Debit (Loss)</div>
-                        <strong class="text-rose" id="cal-day-debit" style="font-size: 0.98rem;">₱0.00</strong>
+                    <div>
+                        <label class="field-label" for="debit-bank-balance">Current Balance (₱)</label>
+                        <input type="number" id="debit-bank-balance" step="0.01" min="0" required placeholder="0.00">
                     </div>
                 </div>
-                <div id="cal-day-tx-list" style="display: flex; flex-direction: column; gap: 0.5rem; max-height: 20rem; overflow-y: auto;"></div>
+                <div id="debit-auto-log-wrap" class="hidden sub-box" style="background: var(--sky-light); border-color: var(--sky-border); display: flex; flex-direction: column; gap: 0.35rem;">
+                    <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; font-weight: 600; cursor: pointer;">
+                        <input type="checkbox" id="debit-auto-log-interest" checked style="width: 0.95rem; height: 0.95rem; accent-color: var(--sky);">
+                        <span>Auto-log balance difference to ledger</span>
+                    </label>
+                    <p id="debit-auto-log-preview" class="text-muted" style="font-size: 0.72rem;"></p>
+                </div>
                 <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
-                    <button type="button" onclick="closeModal('calendar-day-modal')" class="btn btn-outline btn-sm">Close</button>
+                    <button type="button" onclick="closeModal('debit-bank-modal')" class="btn btn-ghost">Cancel</button>
+                    <button type="submit" class="btn btn-sky">Save Account</button>
                 </div>
-            </div>
+            </form>
         </div>
     </div>
 
@@ -2107,28 +2089,33 @@
     <!-- Toast Notifications -->
     <div id="toast-container"></div>
 
-    <!-- =====================================================================
-         JAVASCRIPT LOGIC (OFFLINE LOCALSTORAGE, CASH ON HAND, AUTO-SYNC & UI)
-    ===================================================================== -->
     <script>
+        // Core Constants, Defaults & Initial State
         const STORAGE_KEYS = {
             AUTH: 'pesotrack_auth_v1',
             DATA: 'pesotrack_data_v1',
-            SESSION: 'pesotrack_session_active'
+            SESSION: 'pesotrack_session_v1'
         };
 
         const CASH_ACCOUNT_ID = 'CASH_ON_HAND';
         const CASH_ACCOUNT_LABEL = 'Cash on Hand';
 
-        const DEFAULT_AUTH = { username: 'admin', password: 'password123' };
+        const DEFAULT_AUTH = {
+            username: 'admin',
+            password: 'password'
+        };
+
         const DEFAULT_CATEGORIES = [
-            'Foods & Dining',
-            'Bills & Utilities',
+            'Food & Dining',
+            'Groceries',
             'Transportation',
-            'Allowance',
-            'Shopping & Personal',
-            'Salary & Income',
+            'Bills & Utilities',
+            'Shopping',
+            'Health & Wellness',
+            'Entertainment',
             'Savings & Transfer',
+            'Salary & Income',
+            'Interest Earned',
             'Others'
         ];
 
@@ -2153,11 +2140,66 @@
             transactions: []
         };
 
-        // Helpers
-        function formatPHP(value) {
-            if (budgetData && budgetData.privacyMode) return '₱••••••';
-            const num = Number(value) || 0;
-            return '₱' + num.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        function formatPHP(amount) {
+            if (budgetData && budgetData.privacyMode) return '₱••••';
+            const num = Number(amount) || 0;
+            return '₱' + num.toLocaleString('en-PH', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function updateTransferFeePreview() {
+            const flow = document.getElementById('tx-flow')?.value || 'DEBIT';
+            const preview = document.getElementById('tx-transfer-fee-preview');
+            if (!preview) return;
+            const amount = Math.max(0, parseFloat(document.getElementById('tx-amount')?.value) || 0);
+            const fee = Math.max(0, parseFloat(document.getElementById('tx-transfer-fee')?.value) || 0);
+            if (flow !== 'TRANSFER' || fee <= 0) {
+                preview.classList.add('hidden');
+                return;
+            }
+            const net = Math.max(0, amount - fee);
+            preview.classList.remove('hidden');
+            document.getElementById('tx-fee-preview-total').textContent = formatPHP(amount);
+            document.getElementById('tx-fee-preview-fee').textContent = `-${formatPHP(fee)}`;
+            document.getElementById('tx-fee-preview-net').textContent = formatPHP(net);
+        }
+
+        function openTransactionModal(txId = null) {
+            const isEdit = Boolean(txId);
+            document.getElementById('tx-modal-title').textContent = isEdit ? 'Edit Transaction' : 'Record Transaction';
+
+            if (isEdit) {
+                const tx = budgetData.transactions.find(t => t.id === txId);
+                if (!tx) return;
+                document.getElementById('tx-id').value = tx.id;
+                document.getElementById('tx-amount').value = Number(tx.amount) || '';
+                document.getElementById('tx-date').value = tx.date || getTodayDateString();
+                document.getElementById('tx-description').value = tx.description || '';
+                const feeInp = document.getElementById('tx-transfer-fee');
+                if (feeInp) feeInp.value = '';
+                populateTransactionSelects(
+                    tx.category || '',
+                    tx.bankId !== undefined ? tx.bankId : CASH_ACCOUNT_ID,
+                    tx.fromBankId || CASH_ACCOUNT_ID,
+                    tx.toBankId || ''
+                );
+                setTransactionFlowUI(tx.flow || 'DEBIT');
+            } else {
+                document.getElementById('tx-id').value = '';
+                document.getElementById('tx-amount').value = '';
+                document.getElementById('tx-date').value = getTodayDateString();
+                document.getElementById('tx-description').value = '';
+                const feeInp = document.getElementById('tx-transfer-fee');
+                if (feeInp) feeInp.value = '';
+                populateTransactionSelects('', CASH_ACCOUNT_ID, CASH_ACCOUNT_ID, '');
+                setTransactionFlowUI('DEBIT');
+            }
+
+            openModal('transaction-modal');
+            updateTxSalaryGuardrailBox();
+            updateTransferFeePreview();
         }
 
         function escapeHTML(str) {
@@ -3650,55 +3692,58 @@
             openModal('debit-bank-modal');
         }
 
-        document.getElementById('debit-bank-form').addEventListener('submit', function (e) {
-            e.preventDefault();
-            const id = document.getElementById('debit-bank-id').value;
-            const bankName = document.getElementById('debit-bank-name').value.trim();
-            const label = document.getElementById('debit-bank-label').value.trim();
-            const balance = parseFloat(document.getElementById('debit-bank-balance').value);
-            if (!bankName || isNaN(balance) || balance < 0) return;
+        const debitBankFormEl = document.getElementById('debit-bank-form');
+        if (debitBankFormEl) {
+            debitBankFormEl.addEventListener('submit', function (e) {
+                e.preventDefault();
+                const id = document.getElementById('debit-bank-id').value;
+                const bankName = document.getElementById('debit-bank-name').value.trim();
+                const label = document.getElementById('debit-bank-label').value.trim();
+                const balance = parseFloat(document.getElementById('debit-bank-balance').value);
+                if (!bankName || isNaN(balance) || balance < 0) return;
 
-            let loggedMsg = '';
-            if (id) {
-                const idx = budgetData.debitBanks.findIndex(b => b.id === id);
-                if (idx !== -1) {
-                    const oldBalance = Number(budgetData.debitBanks[idx].balance) || 0;
-                    const diff = Math.round((balance - oldBalance) * 100) / 100;
-                    const shouldAutoLog = document.getElementById('debit-auto-log-interest')?.checked;
+                let loggedMsg = '';
+                if (id) {
+                    const idx = budgetData.debitBanks.findIndex(b => b.id === id);
+                    if (idx !== -1) {
+                        const oldBalance = Number(budgetData.debitBanks[idx].balance) || 0;
+                        const diff = Math.round((balance - oldBalance) * 100) / 100;
+                        const shouldAutoLog = document.getElementById('debit-auto-log-interest')?.checked;
 
-                    budgetData.debitBanks[idx] = { id, bankName, label: label || 'Account', balance };
+                        budgetData.debitBanks[idx] = { id, bankName, label: label || 'Account', balance };
 
-                    if (shouldAutoLog && Math.abs(diff) >= 0.01) {
-                        const isGain = diff > 0;
-                        const catName = isGain ? 'Interest Earned' : 'Others';
-                        if (isGain && !budgetData.categories.includes(catName)) {
-                            budgetData.categories.push(catName);
+                        if (shouldAutoLog && Math.abs(diff) >= 0.01) {
+                            const isGain = diff > 0;
+                            const catName = isGain ? 'Interest Earned' : 'Others';
+                            if (isGain && !budgetData.categories.includes(catName)) {
+                                budgetData.categories.push(catName);
+                            }
+                            const txObj = {
+                                id: generateId('tx'),
+                                flow: isGain ? 'CREDIT' : 'DEBIT',
+                                amount: Math.abs(diff),
+                                date: getTodayDateString(),
+                                category: catName,
+                                description: isGain ? `Daily Interest (${bankName})` : `Balance Adjustment / Fee (${bankName})`,
+                                bankId: id,
+                                accountLabel: `${bankName} (${label || 'Account'})`,
+                                autoSynced: Boolean(budgetData.autoSyncBanks)
+                            };
+                            budgetData.transactions.push(txObj);
+                            loggedMsg = isGain
+                                ? ` + Auto-logged ${formatPHP(Math.abs(diff))} Daily Interest!`
+                                : ` + Auto-logged -${formatPHP(Math.abs(diff))} Adjustment!`;
                         }
-                        const txObj = {
-                            id: generateId('tx'),
-                            flow: isGain ? 'CREDIT' : 'DEBIT',
-                            amount: Math.abs(diff),
-                            date: getTodayDateString(),
-                            category: catName,
-                            description: isGain ? `Daily Interest (${bankName})` : `Balance Adjustment / Fee (${bankName})`,
-                            bankId: id,
-                            accountLabel: `${bankName} (${label || 'Account'})`,
-                            autoSynced: Boolean(budgetData.autoSyncBanks)
-                        };
-                        budgetData.transactions.push(txObj);
-                        loggedMsg = isGain
-                            ? ` + Auto-logged ${formatPHP(Math.abs(diff))} Daily Interest!`
-                            : ` + Auto-logged -${formatPHP(Math.abs(diff))} Adjustment!`;
                     }
+                } else {
+                    budgetData.debitBanks.push({ id: generateId('db'), bankName, label: label || 'Account', balance });
                 }
-            } else {
-                budgetData.debitBanks.push({ id: generateId('db'), bankName, label: label || 'Account', balance });
-            }
-            saveBudgetData();
-            closeModal('debit-bank-modal');
-            renderAll();
-            showToast((id ? 'Debit bank updated!' : 'Debit bank added!') + loggedMsg, loggedMsg ? 'sync' : 'success');
-        });
+                saveBudgetData();
+                closeModal('debit-bank-modal');
+                renderAll();
+                showToast((id ? 'Debit bank updated!' : 'Debit bank added!') + loggedMsg, loggedMsg ? 'sync' : 'success');
+            });
+        }
 
         function deleteDebitBank(id) {
             const bank = budgetData.debitBanks.find(b => b.id === id);
@@ -4775,6 +4820,7 @@
             btn.addEventListener('click', () => {
                 setTransactionFlowUI(btn.dataset.flow);
                 updateTxSalaryGuardrailBox();
+                updateTransferFeePreview();
             });
         });
 
@@ -4793,9 +4839,12 @@
             });
         }
 
-        ['tx-amount', 'tx-date', 'tx-custom-category'].forEach(id => {
+        ['tx-amount', 'tx-date', 'tx-custom-category', 'tx-transfer-fee'].forEach(id => {
             const el = document.getElementById(id);
-            if (el) el.addEventListener('input', updateTxSalaryGuardrailBox);
+            if (el) el.addEventListener('input', () => {
+                updateTxSalaryGuardrailBox();
+                updateTransferFeePreview();
+            });
         });
 
         // Save Transaction (Add or Edit with Auto-Sync & Insufficient Balance Trap)
@@ -4857,6 +4906,7 @@
                 }
 
                 let txObj;
+                let feeTxObj = null;
                 if (flow === 'TRANSFER') {
                     const fromBankId = document.getElementById('tx-from-bank').value;
                     const toBankId = document.getElementById('tx-to-bank').value;
@@ -4864,10 +4914,16 @@
                         showToast('Please select two different accounts for a transfer.', 'error');
                         return;
                     }
+                    const fee = Math.max(0, parseFloat(document.getElementById('tx-transfer-fee')?.value) || 0);
+                    if (fee >= amount) {
+                        showToast('Transfer fee must be less than the total transaction amount.', 'error');
+                        return;
+                    }
+                    const netTransferAmount = Math.round((amount - fee) * 100) / 100;
                     txObj = {
                         id: id || generateId('tx'),
                         flow: 'TRANSFER',
-                        amount,
+                        amount: netTransferAmount,
                         date,
                         category: 'Savings & Transfer',
                         description,
@@ -4876,6 +4932,19 @@
                         accountLabel: `${getAccountLabelById(fromBankId)} → ${getAccountLabelById(toBankId)}`,
                         autoSynced: Boolean(budgetData.autoSyncBanks)
                     };
+                    if (fee > 0) {
+                        feeTxObj = {
+                            id: generateId('tx'),
+                            flow: 'DEBIT',
+                            amount: fee,
+                            date,
+                            category: 'Bills & Utilities',
+                            description: description ? `Transfer Fee: ${description}` : `Transfer Fee (${getAccountLabelById(fromBankId)} → ${getAccountLabelById(toBankId)})`,
+                            bankId: fromBankId,
+                            accountLabel: getAccountLabelById(fromBankId),
+                            autoSynced: Boolean(budgetData.autoSyncBanks)
+                        };
+                    }
                 } else {
                     let category = document.getElementById('tx-category').value;
                     if (category === '__CUSTOM__') {
@@ -4907,18 +4976,25 @@
                     budgetData.transactions.push(txObj);
                 }
 
+                if (feeTxObj) {
+                    applyTransactionBankSync(feeTxObj, 1);
+                    budgetData.transactions.push(feeTxObj);
+                }
+
                 saveBudgetData();
                 closeModal('transaction-modal');
                 renderAll();
-                const toastMsg = syncMsg || (id ? 'Transaction updated!' : 'Transaction saved!');
-                showToast(toastMsg, syncMsg ? 'sync' : 'success');
+                const toastMsg = feeTxObj
+                    ? `Transfer saved: ${formatPHP(txObj.amount)} sent + ${formatPHP(feeTxObj.amount)} fee logged as Debit.`
+                    : (syncMsg || (id ? 'Transaction updated!' : 'Transaction saved!'));
+                showToast(toastMsg, (syncMsg || feeTxObj) ? 'sync' : 'success');
 
                 if (txObj.flow === 'CREDIT' && isSalaryCategory(txObj.category)) {
                     const ym = txObj.date.slice(0, 7);
                     const activeRules = (budgetData.salaryAllocationRules || []).filter(r => r.enabled);
                     if (activeRules.length > 0) {
-                        const base = getMonthlySalaryBase(ym);
-                        const summary = activeRules.slice(0, 3).map(r => `${r.category}: ${formatPHP((base * r.percent) / 100)}`).join(' • ');
+                        const salaryBase = getMonthlySalaryBase(ym);
+                        const summary = activeRules.map(r => `${r.category}: ${formatPHP((salaryBase * r.percent) / 100)}`).join(', ');
                         showToast(`Updated ${formatMonthLabel(ym)} salary limits (${summary})`, 'info', 4600);
                     }
                 } else if (txObj.flow === 'DEBIT') {
