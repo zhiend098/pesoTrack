@@ -1649,10 +1649,12 @@
                         <div>
                             <label class="field-label" for="tx-from-bank">From Account</label>
                             <select id="tx-from-bank"></select>
+                            <div id="tx-from-bank-balance" class="text-muted" style="font-size: 0.72rem; margin-top: 0.28rem;">Available: ₱0.00</div>
                         </div>
                         <div>
                             <label class="field-label" for="tx-to-bank">To Account</label>
                             <select id="tx-to-bank"></select>
+                            <div id="tx-to-bank-balance" class="text-muted" style="font-size: 0.72rem; margin-top: 0.28rem;">Available: ₱0.00</div>
                         </div>
                     </div>
                     <div>
@@ -2143,10 +2145,27 @@
         function formatPHP(amount) {
             if (budgetData && budgetData.privacyMode) return '₱••••';
             const num = Number(amount) || 0;
-            return '₱' + num.toLocaleString('en-PH', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            });
+            return '₱' + num.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function updateTransferAccountBalances() {
+            const fromSel = document.getElementById('tx-from-bank');
+            const toSel = document.getElementById('tx-to-bank');
+            const fromBalEl = document.getElementById('tx-from-bank-balance');
+            const toBalEl = document.getElementById('tx-to-bank-balance');
+
+            const getBal = (accountId) => {
+                if (!accountId || accountId === CASH_ACCOUNT_ID) return Number(budgetData.cashOnHand) || 0;
+                const bank = budgetData.debitBanks.find(b => b.id === accountId);
+                return bank ? (Number(bank.balance) || 0) : 0;
+            };
+
+            if (fromSel && fromBalEl) {
+                fromBalEl.innerHTML = `Available: <strong class="text-sky">${formatPHP(getBal(fromSel.value))}</strong>`;
+            }
+            if (toSel && toBalEl) {
+                toBalEl.innerHTML = `Available: <strong class="text-emerald">${formatPHP(getBal(toSel.value))}</strong>`;
+            }
         }
 
         function updateTransferFeePreview() {
@@ -4763,6 +4782,7 @@
                     toSel.value = CASH_ACCOUNT_ID;
                 }
             }
+            updateTransferAccountBalances();
         }
 
         function openTransactionModal(txId = null) {
@@ -4821,7 +4841,13 @@
                 setTransactionFlowUI(btn.dataset.flow);
                 updateTxSalaryGuardrailBox();
                 updateTransferFeePreview();
+                updateTransferAccountBalances();
             });
+        });
+
+        ['tx-from-bank', 'tx-to-bank'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('change', updateTransferAccountBalances);
         });
 
         // Custom category toggle
